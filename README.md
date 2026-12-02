@@ -24,8 +24,9 @@
 ## Установка
 
 Нужны: **Windows**, **Python ≥ 3.12**, [uv](https://docs.astral.sh/uv/) (ставит окружение и
-зависимости сам). Необязательно: агент pi (npm) и [LM Studio](https://lmstudio.ai) для локальных
-моделей; ключ ПоискКино для фильмов; Node.js — только для расширений pi и headless-теста консоли.
+зависимости сам) и **git ≥ 2.29** (репозиторий в формате SHA-256). Необязательно: агент pi (npm)
+и [LM Studio](https://lmstudio.ai) для локальных моделей; ключ ПоискКино для фильмов; Node.js —
+только для расширений pi и headless-теста консоли.
 
 ```bat
 git clone https://github.com/gradus59/space.git
