@@ -14,7 +14,7 @@
  *     can be filtered per preset while still showing which model actually answered.
  *
  * Load: add this directory to "extensions" in ~/.pi/agent/settings.json,
- * or for one run: pi -e E:/projects/space/data/core/agentlog/pi
+ * or for one run: pi -e data/core/agentlog/pi
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { spawn } from "node:child_process";

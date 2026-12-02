@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]          # E:/projects/space
+REPO = Path(__file__).resolve().parents[3]          # repository root
 SPACE_DATA = Path(os.environ.get("SPACE_DATA") or REPO / "space-data")
 
 

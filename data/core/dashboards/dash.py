@@ -179,7 +179,7 @@ def _abs_path(target: str, cwd: str | None) -> str:
 
 
 def project_of(path: str) -> str:
-    r"""Grouping root: E:\projects\<name>, C:\Users\<user>\<dotdir>, otherwise drive:\<dir>."""
+    r"""Grouping root: <drive>:\projects\<name>, C:\Users\<user>\<dotdir>, otherwise drive:\<dir>."""
     parts = path.split("\\")
     if len(parts) >= 3 and parts[1].lower() == "projects":
         return "\\".join(parts[:3])

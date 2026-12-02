@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import tempfile
 
 
 def send(obj):
@@ -28,7 +29,7 @@ def main():
                                   "api": "x"},
                         "thinkingLevel": thinking, "isStreaming": False,
                         "sessionId": "abc123def456",
-                        "sessionFile": os.environ.get("SPACE_FAKE_SESSION_FILE", "C:/tmp/sess.jsonl"),
+                        "sessionFile": os.environ.get("SPACE_FAKE_SESSION_FILE") or os.path.join(tempfile.gettempdir(), "space-fake-sess.jsonl"),
                         "sessionName": "тест-сессия", "messageCount": 2})
         elif t == "get_messages":
             ok(cid, t, {"messages": [

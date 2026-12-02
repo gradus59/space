@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
-DATA_ROOT = HERE.parents[1]  # E:/projects/space/data
+DATA_ROOT = HERE.parents[1]  # <repo>/data
 for sub in ("core/server", "core/llm", "core/dashboards", "core/tokens", "core/ai", "core/tools",
             "core/settings", "core/agentlog", "core/health", "core/home", "core/search", "integrations/poiskkino",
             "collections/films", "collections/disk", "collections/recipes", "collections/news"):

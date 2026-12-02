@@ -7,7 +7,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-const SPACE = "E:/projects/space";
+// repository root: data/core/ai/ -> up three levels
+const SPACE = path.resolve(__dirname, "..", "..", "..");
 const PORT = 8877;
 
 function sh(cmd, args, opts = {}) {
@@ -47,12 +48,12 @@ function sh(cmd, args, opts = {}) {
     let up = false;
     for (let i = 0; i < 40 && !up; i++) {
       await new Promise((r) => setTimeout(r, 250));
-      try { sh("C:/Windows/System32/curl.exe", ["-s", "-o", "NUL", `http://127.0.0.1:${PORT}/ai/console`]); up = true; } catch {}
+      try { sh(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "curl.exe"), ["-s", "-o", "NUL", `http://127.0.0.1:${PORT}/ai/console`]); up = true; } catch {}
     }
     if (!up) throw new Error("server did not start:\n" + errBuf.join("").slice(-1500));
 
     const browser = await chromium.launch({
-      executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      executablePath: process.env.SPACE_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
       headless: true,
     });
     const page = await browser.newPage();

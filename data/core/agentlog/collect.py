@@ -2,7 +2,7 @@
 """agentlog collector: agent hook payload (JSON on stdin) -> SQLite journal.
 
 Called by an agent hook (Claude Code) or adapter (pi extension):
-    python E:/projects/space/data/core/agentlog/collect.py --agent claude
+    python data/core/agentlog/collect.py --agent claude
 
 Maintenance:
     python collect.py --renormalize     # recompute action/target/scope/diff for all stored tool rows
