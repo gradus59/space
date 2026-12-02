@@ -1,16 +1,14 @@
 """Tokens & buckets: what models burned, and how big the subscription buckets actually are.
 
-Trimmed migration of the user's C:/projects/my/monitor (2026-11-06):
-kept - token accounting per model/agent, periods 24h/3d/7d/30d, dynamics,
-       quota snapshots for Claude, capacity calibration (tokens per 1pp of quota);
-dropped - session reviews, multi-account dimension, Codex/Kimi live collectors
-          (their history is imported once; live parsing is claude + pi).
+What: token accounting per model/agent, periods 24h/3d/7d/30d, dynamics,
+      quota snapshots for Claude, capacity calibration (tokens per 1pp of quota).
+Not here: session reviews, multi-account dimension, Codex/Kimi collectors
+          (live parsing is claude + pi only).
 
 Sources:
   - agentlog (pi AssistantMessage events carry usage: input/output/cache/reasoning + cost);
   - ~/.claude/projects/*.jsonl (assistant messages with usage), incremental by file offset;
-  - ~/.claude/.credentials.json -> api.anthropic.com/api/oauth/usage (quota percents, resets);
-  - one-time import of the old monitor's usage.sqlite3 (history before the first run).
+  - ~/.claude/.credentials.json -> api.anthropic.com/api/oauth/usage (quota percents, resets).
 
 Storage: space-data/tokens/tokens.sqlite (WAL). All timestamps are epoch seconds.
 Never crashes the caller: collectors swallow their own errors into the status log.
@@ -31,7 +29,6 @@ import space_config as cfg
 
 DB_PATH = Path(os.environ.get("SPACE_TOKENS_DB") or cfg.data_dir("tokens") / "tokens.sqlite")
 AGENTLOG_DB = Path(__file__).resolve().parents[1] / "agentlog" / "store" / "agentlog.sqlite"
-MONITOR_DB = Path(os.environ.get("SPACE_MONITOR_DB") or "C:/projects/my/monitor/data/usage.sqlite3")
 CLAUDE_HOME = Path.home() / ".claude"
 QUOTA_SCRIPT = Path(__file__).resolve().parent / "quota_fetch.mjs"
 
@@ -292,33 +289,6 @@ def fetch_quotas(c: sqlite3.Connection) -> int:
         return 0
 
 
-def import_monitor(c: sqlite3.Connection, before_ts: float) -> tuple[int, int]:
-    """One-time history import from the old monitor's database (events + quota snapshots)."""
-    if meta_get(c, "monitor_imported"):
-        return 0, 0
-    if not MONITOR_DB.exists():
-        return 0, 0
-    src = sqlite3.connect(f"file:{MONITOR_DB.as_posix()}?mode=ro", uri=True)
-    src.row_factory = sqlite3.Row
-    events = quotas = 0
-    for r in src.execute(
-            "SELECT id, ts, provider, session, model, effort, input, cache_read, "
-            "cache_write, output, reasoning FROM events WHERE ts < ?", (before_ts,)):
-        if put_event(c, r["provider"], r["ts"], r["model"], r["effort"], r["input"],
-                     r["cache_read"], r["cache_write"], r["output"], r["reasoning"],
-                     None, str(r["session"] or ""), "monitor-import", f"mon:{r['id']}"):
-            events += 1
-    for r in src.execute(
-            "SELECT ts, provider, window, used, reset, duration FROM quotas WHERE ts < ?",
-            (before_ts,)):
-        put_quota(c, r["provider"], r["window"], r["used"], r["reset"], r["duration"], r["ts"])
-        quotas += 1
-    src.close()
-    meta_set(c, "monitor_imported", str(int(time.time())))
-    c.commit()
-    return events, quotas
-
-
 # ---------------------------------------------------------------- refresh
 
 def sync_journal_models(c: sqlite3.Connection) -> int:
@@ -350,11 +320,10 @@ def sync_and_ingest(c: sqlite3.Connection) -> int:
     return ingest_agentlog(c)
 
 def first_run(c: sqlite3.Connection) -> None:
-    """Import the monitor's history once, then live collectors take over from 'now'."""
+    """Mark where live collection starts; collectors take over from this moment."""
     if meta_get(c, "live_since"):
         return
     now = time.time()
-    import_monitor(c, now)
     meta_set(c, "live_since", str(now))
     c.commit()
 
@@ -476,7 +445,7 @@ def dynamics(c: sqlite3.Connection, hours: int, preset: str = "") -> list[dict]:
 
 def quota_latest(c: sqlite3.Connection, max_age: int = POLL_SECONDS * 6,
                  show_max_age: int = 48 * 3600) -> list[dict]:
-    """Latest snapshot per (provider, window); windows silent for 2+ days are noise (old monitor data)."""
+    """Latest snapshot per (provider, window); windows silent for 2+ days are noise."""
     out = []
     fresh_floor = time.time() - show_max_age
     for r in c.execute("""
@@ -491,7 +460,7 @@ def quota_latest(c: sqlite3.Connection, max_age: int = POLL_SECONDS * 6,
 
 
 def capacity(c: sqlite3.Connection, days: int = 30) -> tuple[list[dict], dict]:
-    """The monitor's calibration, trimmed: tokens per 1pp of quota on clean growing intervals."""
+    """Capacity calibration: tokens per 1pp of quota on clean growing intervals."""
     since = time.time() - days * 86400
     quotas = [dict(r) for r in c.execute(
         "SELECT ts, provider, window, used, reset_at, duration FROM quotas WHERE ts >= ? ORDER BY ts",

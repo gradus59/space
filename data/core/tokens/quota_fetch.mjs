@@ -1,6 +1,5 @@
 // Credentials arrive over stdin, never via command-line arguments or logs.
-// Ported from the user's C:/projects/my/monitor (2026-11-06), trimmed to the Claude endpoint:
-// on this machine Python's client gets HTTP 403 from api.anthropic.com while Node gets 200.
+// Claude quota endpoint only (in this environment Python's client gets HTTP 403 from api.anthropic.com while Node gets 200):
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 try {
