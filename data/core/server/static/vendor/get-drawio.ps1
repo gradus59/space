@@ -33,6 +33,9 @@ Copy-Item "$web/index.html", "$web/favicon.ico", "$web/shortcuts.svg" $dst
 Copy-Item "$web/js/*" "$dst/js/" -Recurse -Exclude `
   @("integrate.min.js", "viewer-static.min.js", "viewer.min.js", "embed.dev.js",
     "export.js", "export-init.js", "open.js", "clear.js", "diagramly", "grapheditor", "onedrive")
+# просмотрщик .drawio без редактора (disk/templates/view.html): тот же релиз, лежит рядом с drawio/,
+# в git не попадает — как и сам drawio/
+Copy-Item "$web/js/viewer-static.min.js" (Join-Path $here "viewer-static.min.js") -Force
 # стили grapheditor + темы + шрифты; иконки фигур сайдбара; картинки приложения
 foreach ($d in "styles", "img", "images", "stencils", "math4", "plugins", "connect") {
   Copy-Item (Join-Path $web $d) $dst -Recurse

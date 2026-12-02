@@ -29,6 +29,8 @@ node_modules/
 
 # ---- Вендор: self-hosted редактор draw.io (~42 МБ), ставится скриптом static/vendor/get-drawio.ps1 ----
 data/core/server/static/vendor/drawio/
+# Просмотрщик .drawio без редактора (~5 МБ, тот же релиз draw.io) — ставится тем же скриптом
+data/core/server/static/vendor/viewer-static.min.js
 
 # ---- ОС и редакторы ----
 Thumbs.db
