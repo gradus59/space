@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -315,6 +316,55 @@ check("сейф не настроен: страница ключа → гейт 
       "Создание сейфа" in c.get(r.headers["location"]).text)
 r = c.post("/disk/vault/recover", data={"key": "0" * 48, "pw1": NEW, "pw2": NEW, "next": "/disk"})
 check("сейф не настроен: вход по ключу → отказ на гейте", gate_has(r, "не настроен"))
+
+# ---------------------------------------------------------------- кэш браузера и подбор пароля (2026-12-02)
+# Расшифрованное не должно оставаться в кэше браузера; подбор мастер-пароля — с растущей задержкой.
+vault.lock()
+c.post("/disk/vault/setup", data={"pw1": OLD, "pw2": OLD, "next": "/disk"}, follow_redirects=False)
+vault.take_pending_key()
+root = disk.ROOT
+(root / "секрет.md").write_text("СЕКРЕТ-ТЕКСТ", encoding="utf-8")
+(root / "Папка").mkdir(exist_ok=True)
+(root / "Папка" / "внутри.txt").write_text("внутри", encoding="utf-8")
+c.get("/disk/vault/protect", params={"path": "секрет.md", "back": "/disk"})
+c.get("/disk/vault/protect", params={"path": "Папка", "back": "/disk"})
+for url in ("/disk/view/секрет.md", "/disk/raw/секрет.md", "/disk/edit/секрет.md", "/disk/Папка"):
+    r = c.get(url)
+    check(f"расшифрованное отдаётся с no-store: {url}", r.headers.get("cache-control") == "no-store")
+    if url.endswith("raw/секрет.md"):
+        check("raw: содержимое на месте", r.text == "СЕКРЕТ-ТЕКСТ")
+    if url.endswith("view/секрет.md"):
+        check("view: содержимое на месте", "СЕКРЕТ-ТЕКСТ" in r.text)
+r = c.get("/disk")
+check("обычные страницы заголовок кэша не меняют", r.headers.get("cache-control") != "no-store")
+
+vault.lock()
+msgs = []
+for _ in range(vault._FAIL_FREE):
+    try:
+        vault.unlock("неверно")
+    except vault.VaultError as e:
+        msgs.append(str(e))
+check(f"первые {vault._FAIL_FREE} неверных — обычное «Неверный пароль»",
+      len(msgs) == vault._FAIL_FREE and all(m == "Неверный пароль." for m in msgs))
+t0 = time.time()
+try:
+    vault.unlock("неверно")
+    sixth = ""
+except vault.VaultError as e:
+    sixth = str(e)
+sixth_dt = time.time() - t0
+check("следующая попытка — «Подождите» и без Argon2 (мгновенно)", "Подождите" in sixth and sixth_dt < 0.1)
+try:
+    vault.unlock(OLD)
+    refused_correct = False
+except vault.VaultError:
+    refused_correct = True
+check("во время задержки не пускает даже верный пароль", refused_correct and not vault.is_open())
+time.sleep(1.1)
+vault.unlock(OLD)
+check("после задержки верный пароль открывает, счётчик сброшен",
+      vault.is_open() and vault._fail_count == 0 and vault._blocked_until == 0)
 
 # ---------------------------------------------------------------- итог
 failed = [name for name, ok in CHECKS if not ok]

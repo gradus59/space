@@ -66,6 +66,32 @@ _index: dict | None = None       # {"v": 1, "roots": [node, ...]}
 _last_activity = 0.0
 _pending_key: str | None = None  # ключ восстановления из setup(), ещё не показанный пользователю
 
+# Защита от подбора мастер-пароля: после _FAIL_FREE неверных попыток каждая следующая
+# ждёт 1, 2, 4 … ≤ _BLOCK_MAX секунд. Пока ждём — Argon2 не запускается (попытка мгновенная
+# и дешёвая для нас). Сброс — только при верном пароле; lock() счётчик не трогает.
+_FAIL_FREE = 5
+_BLOCK_MAX = 60.0
+_fail_count = 0
+_blocked_until = 0.0
+
+
+def _gate() -> None:
+    wait = _blocked_until - time.time()
+    if wait > 0:
+        raise VaultError(f"Слишком много неверных попыток. Подождите {int(wait) + 1} с и попробуйте снова.")
+
+
+def _wrong_password() -> None:
+    global _fail_count, _blocked_until
+    _fail_count += 1
+    if _fail_count >= _FAIL_FREE:
+        _blocked_until = time.time() + min(2.0 ** (_fail_count - _FAIL_FREE), _BLOCK_MAX)
+
+
+def _reset_gate() -> None:
+    global _fail_count, _blocked_until
+    _fail_count, _blocked_until = 0, 0.0
+
 
 def is_setup() -> bool:
     return KEY_META.exists()
@@ -224,13 +250,16 @@ def unlock(password: str) -> None:
     with _lock:
         if not is_setup():
             raise VaultError("Сейф ещё не настроен.")
+        _gate()
         meta = _load_meta()
         k = meta["kdf"]
         kek = _derive(password, _b64d(k["salt"]), int(k["t"]), int(k["m"]), int(k["p"]))
         try:
             dek = _dec(kek, _b64d(meta["wrap"]), AAD_KEY)
         except Exception:
+            _wrong_password()
             raise VaultError("Неверный пароль.") from None
+        _reset_gate()
         _open_with(dek)
 
 
@@ -245,13 +274,16 @@ def change_password(old: str, new: str) -> None:
             raise VaultError("Новый пароль короче 8 символов.")
         if new == old:
             raise VaultError("Новый пароль совпадает со старым.")
+        _gate()
         meta = json.loads(KEY_META.read_text(encoding="utf-8"))
         k = meta["kdf"]
         kek_old = _derive(old, _b64d(k["salt"]), int(k["t"]), int(k["m"]), int(k["p"]))
         try:
             dek = _dec(kek_old, _b64d(meta["wrap"]), AAD_KEY)
         except Exception:
+            _wrong_password()
             raise VaultError("Старый пароль неверен.") from None
+        _reset_gate()
         _rewrap(meta, dek, new)
         _atomic_write(KEY_META, json.dumps(meta).encode("utf-8"))
 

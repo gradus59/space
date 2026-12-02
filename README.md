@@ -103,6 +103,11 @@ data\core\server\.venv\Scripts\python.exe data\collections\films\test_films.py
 Остальные — тем же способом: `test_disk_rename.py`, `test_vault.py`, `test_news.py`,
 `test_recipes.py`, `test_console.py` (18/18), `test_router.py`.
 
+## Журнал изменений
+
+[CHANGELOG.md](CHANGELOG.md): версия, дата, что добавлено, изменено, исправлено — по безопасности
+отдельно.
+
 ## Лицензия
 
 [MIT](LICENSE)

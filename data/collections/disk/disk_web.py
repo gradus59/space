@@ -88,6 +88,11 @@ def _err(msg: str) -> HTMLResponse:
     return HTMLResponse(f'<p class="error">{msg}</p>')
 
 
+# Расшифрованное (текст, файлы, список внутри сейфа) не должно оставаться в кэше браузера:
+# иначе «открытый текст никогда не лежит на диске» нарушается кешем самого браузера.
+_NO_STORE = {"Cache-Control": "no-store"}
+
+
 # ---------------------------------------------------------------- viewing (before the folder catch-all)
 
 @router.get("/view/{rel:path}", response_class=HTMLResponse)
@@ -109,7 +114,7 @@ def view(request: Request, rel: str):
         return templates.TemplateResponse(request, "view.html", _ctx(
             request, rel=disk.norm_rel(rel), name=name, kind=kind, md_html=md_html,
             crumbs=_crumbs(parent), folders=disk.all_folders(), parent_rel=parent, sealed=True,
-            raw_url="/disk/raw/" + quote(disk.norm_rel(rel), safe="/")))
+            raw_url="/disk/raw/" + quote(disk.norm_rel(rel), safe="/")), headers=_NO_STORE)
     if w.mode == "plain" and w.path.is_file():
         path = w.path
         kind = disk.kind_of(path)
@@ -131,7 +136,8 @@ def raw(rel: str):
         data = vault.read_file(w.node)
         media = mimetypes.guess_type(w.node["name"])[0] or "application/octet-stream"
         return Response(content=data, media_type=media, headers={
-            "Content-Disposition": f"inline; filename*=UTF-8''{quote(w.node['name'])}"})
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(w.node['name'])}",
+            **_NO_STORE})
     if w.mode == "plain" and w.path.is_file():
         # inline, not attachment: the file must open in the window (embed, viewer).
         # Downloading is done by the <a download> link on the page.
@@ -154,10 +160,10 @@ def edit_page(request: Request, rel: str):
         if kind == "drawio":
             return templates.TemplateResponse(request, "edit_drawio.html",
                                               _ctx(request, rel=disk.norm_rel(rel), name=w.node["name"],
-                                                    content=content, sealed=True))
+                                                    content=content, sealed=True), headers=_NO_STORE)
         return templates.TemplateResponse(request, "edit.html",
                                           _ctx(request, rel=disk.norm_rel(rel), name=w.node["name"],
-                                               content=content))
+                                               content=content), headers=_NO_STORE)
     if w.mode == "plain" and w.path.is_file():
         kind = disk.kind_of(w.path)
         if kind not in ("md", "drawio"):
@@ -793,4 +799,5 @@ def _folder_page(request: Request, rel: str, uploaded: int):
     in_sealed = w.mode == "sealed_dir"
     return templates.TemplateResponse(request, "folder.html", _ctx(
         request, rel=disk.norm_rel(rel), crumbs=_crumbs(rel), dirs=dirs, files=files,
-        folders=disk.all_folders(), uploaded=uploaded, in_sealed=in_sealed))
+        folders=disk.all_folders(), uploaded=uploaded, in_sealed=in_sealed),
+        headers=_NO_STORE if in_sealed else None)
