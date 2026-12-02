@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Старьё на диске{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Старьё на диске</h1>
+    <p class="muted">Файлы раздела «Диск» (space-data/disk), возраст — по времени последнего изменения.</p>
+
+    {% if not d.count %}
+      <p class="note">На диске пространства пока нет файлов.</p>
+    {% else %}
+    <div class="cards">
+      <div class="card"><b>{{ d.total | hsize }}</b><span>всего на диске</span></div>
+      <div class="card"><b>{{ d.count | num }}</b><span>файлов</span></div>
+      <div class="card"><b>{{ d.folders | length }}</b><span>папок верхнего уровня</span></div>
+      <div class="card"><b class="failc">{{ d.big_old | length }}</b><span>крупных и старых <span class="muted small">≥1 МБ и ≥{{ old_days }} дней)</span></span></div>
+    </div>
+
+    <h3>Папки верхнего уровня</h3>
+    <table class="dtable">
+      <tr><th>папка</th><th class="num">размер</th><th class="num">файлов</th>
+          <th class="num">старейшему</th></tr>
+      {% for f in d.folders %}
+        <tr>
+          <td class="path">{{ f.name }}</td>
+          <td class="num"><b>{{ f.size | hsize }}</b></td>
+          <td class="num muted">{{ f.files | num }}</td>
+          <td class="num muted">{{ f.oldest | ago }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+
+    {% if d.big_old %}
+    <h3>Крупное старьё <span class="muted small">(≥1 МБ, не менялось ≥{{ old_days }} дн.)</span></h3>
+    <table class="dtable">
+      <tr><th>файл</th><th class="num">размер</th><th class="num">возраст</th><th class="num">изменён</th></tr>
+      {% for f in d.big_old %}
+        <tr>
+          <td class="path">{{ f.rel }}</td>
+          <td class="num"><b>{{ f.size | hsize }}</b></td>
+          <td class="num">{{ f.age | ago }}</td>
+          <td class="num muted">{{ f.mtime }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+
+    <div class="dcols">
+      <div>
+        <h3>Самые большие</h3>
+        <table class="dtable">
+          <tr><th>файл</th><th class="num">размер</th></tr>
+          {% for f in d.biggest %}
+            <tr><td class="path">{{ f.rel }}</td><td class="num">{{ f.size | hsize }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+      <div>
+        <h3>Самые старые</h3>
+        <table class="dtable">
+          <tr><th>файл</th><th class="num">возраст</th><th class="num">изменён</th></tr>
+          {% for f in d.stalest %}
+            <tr><td class="path">{{ f.rel }}</td><td class="num">{{ f.age | ago }}</td><td class="num muted">{{ f.mtime }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

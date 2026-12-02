@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Токены и бакеты{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Токены и бакеты</h1>
+    <p class="muted">Сумма = вход + чтение кэша + запись кэша + выход. Источники: журнал агентов (pi),
+      журналы Claude Code, квоты подписки Claude; история — из старого монитора.</p>
+
+    <div class="cards">
+      {% for hours, label in periods %}
+        <div class="card"><b>{{ d.grand[hours] | short }}</b><span>токенов за {{ label }}</span></div>
+      {% endfor %}
+    </div>
+
+    <div class="toolbar drillbar">
+      <h3 style="margin:0">По моделям</h3>
+      <div class="tabs">
+        {% for hours, label in periods %}
+          <a class="tab {{ 'on' if hours == h }}" href="/dash/tokens?h={{ hours }}{% if preset %}&preset={{ preset | urlencode }}{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% if d.presets %}
+    <div class="chips" style="margin-bottom:10px">
+      <a class="chip {{ 'owned' if not preset }}" href="/dash/tokens?h={{ h }}">все модели</a>
+      {% for p in d.presets %}
+        <a class="chip {{ 'owned' if p == preset }}" href="/dash/tokens?h={{ h }}&preset={{ p | urlencode }}"
+           title="{{ p }}">пресет {{ p.split('/') | last }}</a>
+      {% endfor %}
+    </div>
+    <p class="muted small" style="margin:0">Пресет — выбранная в pi пара моделей (думатель + делатель):
+      фильтр по метке пресета, внутри — какие физические модели отвечали.</p>
+    {% endif %}
+    {% if d.models %}
+    <table class="dtable">
+      <tr><th>модель</th><th class="num">запросов</th><th class="num">вход</th><th class="num">кэш</th>
+          <th class="num">выход</th><th class="num">всего</th><th class="num">доля</th><th class="num">$</th></tr>
+      {% for m in d.models %}
+        <tr>
+          <td>{{ m.model }} <span class="muted small">· {{ m.agent }}{% if m.preset %} · пресет {{ m.preset.replace('space-router/', '') }}{% endif %}</span></td>
+          <td class="num">{{ m.requests | num }}</td>
+          <td class="num muted">{{ m.input | short }}</td>
+          <td class="num muted">{{ (m.cache_read + m.cache_write) | short }}</td>
+          <td class="num muted">{{ m.output | short }}</td>
+          <td class="num"><b>{{ m.tokens | short }}</b></td>
+          <td class="num muted">{{ ((m.tokens or 0) / total_tokens * 100) | round(1) }}%</td>
+          <td class="num muted">{{ (m.cost or 0) | round(2) if m.cost else '' }}</td>
+        </tr>
+      {% endfor %}
+      <tr><td><b>Всего</b></td><td></td><td></td><td></td><td></td>
+          <td class="num"><b>{{ total_tokens | short }}</b></td><td colspan="2"></td></tr>
+    </table>
+    {% else %}
+      <p class="note">В этом окне токенов пока нет.</p>
+    {% endif %}
+
+    <h3>Динамика</h3>
+    <div class="bars">
+      {% for b in d.dynamics %}
+        <div class="bar {{ 'zero' if not b.tokens }}" style="height: {{ b.height }}%"
+             title="{{ b.label }}: {{ b.tokens | num }} ({{ b.top_str }})"></div>
+      {% endfor %}
+    </div>
+    <div class="barcap">
+      {% for b in d.dynamics %}<span>{{ b.label if (loop.index0 % ((d.dynamics | length // 10) or 1) == 0) else '' }}</span>{% endfor %}
+    </div>
+
+    {% if d.quotas %}
+    <h3>Бакеты подписки Claude</h3>
+    <div class="dcols">
+      {% for q in d.quotas %}
+        <div class="card qcard">
+          <span>{{ q.window_label }} · {% if q.stale %}<span class="muted">данные {{ q.ago }}</span>{% else %}свежие{% endif %}</span>
+          <b class="big">{{ q.used | round(1) }}%</b>
+          <div class="meter"><div class="fill" style="width: {{ q.used }}%"></div></div>
+          <span class="muted">{{ q.reset_str }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <h3>Ёмкость бакетов <span class="muted small">(токены на 1 п.п. квоты × 100)</span></h3>
+    {% if d.capacity %}
+      <div class="cards">
+        {% for e in d.capacity %}
+          <div class="card">
+            <span>{{ e.provider }} · {{ e.window_label }} · {{ e.model }}{% if e.effort != '-' %} / {{ e.effort }}{% endif %}</span>
+            <b class="big">{{ e.capacity | short }}</b>
+            <span>токенов на полный бакет</span>
+            <span class="muted small">замер {{ e.measured_percent | round(0) }} п.п. на {{ e.samples }} инт., кэш {{ (e.cache_share * 100) | round(0) }}%</span>
+            {% if e.remaining is not none %}
+              <span class="ok-inline">осталось ≈ {{ e.remaining | short }} · {{ e.reset_str }}</span>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="note">Ёмкость ещё не посчитана: нужны чистые интервалы роста квоты минимум на 5 п.п.
+        Продолжай работать — калибровка накопится сама.</p>
+    {% endif %}
+    {% if no_quota_models %}
+    <details class="nocap">
+      <summary class="muted">Почему для остальных моделей ёмкости нет ({{ no_quota_models | length }})</summary>
+      <p class="muted small">У этих моделей провайдер не публикует проценты квоты, связать токены с бакетом
+        невозможно — виден только расход:</p>
+      <div class="chips">{% for m in no_quota_models %}<span class="chip">{{ m }}</span>{% endfor %}</div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+<div class="nitem {{ 'unread' if not i.read_at }} {{ 'isnoise' if i.verdict == 'noise' }}">
+  <div class="nmeta">
+    <span class="nsrc">{{ i.source_name }}</span>
+    <span class="muted">{{ i.published or i.fetched_at }}</span>
+    <span class="ncat">{{ i.category or 'Без категории' }}</span>
+  </div>
+  <a class="ntitle" href="/news/{{ i.id }}">{{ i.title }}</a>
+  {% if i.summary %}<p class="nsnip">{{ i.summary }}</p>{% endif %}
+  <div class="nfoot">
+    <span class="ntags">
+      {% for t in i.tags.split(',') if t %}<span class="ntag">{{ t }}</span>{% endfor %}
+      {% if i.read_via == 'digest' %}<span class="ntag dig">дайджест</span>{% endif %}
+      {% if i.verdict == 'error' %}<span class="ntag warn">ошибка разбора</span>{% endif %}
+      {% if i.verdict == 'noise' %}<span class="ntag warn">шум</span>{% endif %}
+    </span>
+    <span class="nacts">
+      {% if i.verdict == 'noise' %}
+      <form method="post" action="/news/{{ i.id }}/restore" data-target="#nrow-{{ i.id }}">
+        <button class="ghost">Вернуть</button>
+      </form>
+      {% else %}
+      <form method="post" action="/news/{{ i.id }}/read" data-target="#nrow-{{ i.id }}">
+        <input type="hidden" name="read" value="{{ 0 if i.read_at else 1 }}">
+        <button class="ghost">{{ 'Не прочитано' if i.read_at else 'Прочитано' }}</button>
+      </form>
+      <form method="post" action="/news/{{ i.id }}/fav" data-target="#nrow-{{ i.id }}">
+        <input type="hidden" name="fav" value="{{ 0 if i.faved_at else 1 }}">
+        <button class="ghost">{{ 'Убрать из избранного' if i.faved_at else 'В избранное' }}</button>
+      </form>
+      {% endif %}
+      {% if i.link %}<a class="norig" href="/news/go/{{ i.id }}">Оригинал ↗</a>{% endif %}
+    </span>
+  </div>
+</div>

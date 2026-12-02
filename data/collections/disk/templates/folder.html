@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ crumbs[-1].name if crumbs else 'Диск' }}{% endblock %}
+
+{% macro move_select(e, here) %}
+  <select name="to">
+    {% for f in folders %}
+      {% if f.rel != here and (not e.is_dir or (f.rel != e.rel and not f.rel.startswith(e.rel ~ '/'))) %}
+        <option value="{{ f.rel }}">{{ f.label }}</option>
+      {% endif %}
+    {% endfor %}
+  </select>
+{% endmacro %}
+
+{% macro rename_form(e, here) %}
+  <details class="mvsub rn">
+    <summary>Переименовать…</summary>
+    <form method="post" action="/disk/rename" class="mvform" data-target="#msg">
+      <input type="hidden" name="path" value="{{ e.rel }}">
+      <input type="hidden" name="back" value="{{ here }}">
+      <input name="name" value="{{ e.name }}" class="rnin" required
+             aria-label="Новое имя для «{{ e.name }}»">
+      <button class="ghost">OK</button>
+    </form>
+  </details>
+{% endmacro %}
+
+{% macro actions(e, here) %}
+  <details class="act">
+    <summary title="Действия">⋮</summary>
+    <div class="menu">
+      {{ rename_form(e, here) }}
+      {% if not e.sealed %}
+        <a class="menuitem" href="/disk/vault/protect?{{ {'path': e.rel, 'back': here} | urlencode }}">🔒 Защитить</a>
+      {% elif e.stub %}
+        <a class="menuitem" href="/disk/vault/unprotect?{{ {'path': e.rel, 'back': here} | urlencode }}">🔓 Снять защиту</a>
+      {% endif %}
+      <details class="mvsub">
+        <summary>Переместить…</summary>
+        <form method="post" action="/disk/move" class="mvform" data-target="#msg">
+          <input type="hidden" name="path" value="{{ e.rel }}">
+          {{ move_select(e, here) }}
+          <button class="ghost">OK</button>
+        </form>
+      </details>
+      <form method="post" action="/disk/delete" data-target="#msg"
+            data-confirm="{% if e.sealed %}Удалить «{{ e.name }}» из сейфа безвозвратно? Корзины не будет — это зашифрованные данные.{% else %}Удалить «{{ e.name }}»? Попадёт в корзину Windows — можно восстановить.{% endif %}">
+        <input type="hidden" name="path" value="{{ e.rel }}">
+        <input type="hidden" name="back" value="{{ here }}">
+        <button class="menuitem danger">Удалить</button>
+      </form>
+    </div>
+  </details>
+{% endmacro %}
+
+{% block main %}
+<div class="disk">
+  <div class="crumbs">
+    <a href="/disk">Диск</a>
+    {% for c in crumbs %}<span>/</span><a href="/disk/{{ c.rel | urlpath }}">{{ c.name }}</a>{% endfor %}
+  </div>
+
+  {% if in_sealed %}
+    <div class="sealband">🔓 Сейф открыт: содержимое расшифровывается в памяти сервера и на диск не пишется.</div>
+  {% endif %}
+
+  <div class="toolbar diskbar">
+    <form class="inline" method="post" action="/disk/mkdir" data-target="#msg">
+      <input type="hidden" name="in" value="{{ rel }}">
+      <input name="name" placeholder="Новая папка" required>
+      <button class="ghost">Создать</button>
+    </form>
+    <form class="inline" method="post" action="/disk/new" data-target="#msg">
+      <input type="hidden" name="in" value="{{ rel }}">
+      <input name="name" placeholder="Заметка" required>
+      <button class="ghost">+ .md</button>
+    </form>
+    <form class="inline dropzone" method="post" action="/disk/upload" enctype="multipart/form-data"
+          data-target="#msg" data-busy="Загрузка…" data-drop>
+      <input type="hidden" name="in" value="{{ rel }}">
+      <input type="file" name="files" multiple required>
+      <button>Загрузить</button>
+    </form>
+    <span class="vsep"></span>
+    {% if vault_setup %}
+      <a class="btn ghost" href="/disk/vault/backup"
+         title="zip шифротекста: хранить можно где угодно, открывается тем же мастер-паролем">⬇ Бэкап сейфа</a>
+    {% endif %}
+    {% if vault_open %}
+      <a class="btn ghost" href="/disk/vault/recovery?{{ {'next': '/disk/' ~ rel if rel else '/disk'} | urlencode }}"
+         title="Запасной вход в сейф, если мастер-пароль забыт: 48 цифр, показать можно только один раз">🔑 Ключ восстановления</a>
+      <form class="inline" method="post" action="/disk/vault/lock">
+        <input type="hidden" name="back" value="{{ rel }}">
+        <button class="ghost">🔒 Захлопнуть сейф</button>
+      </form>
+    {% endif %}
+  </div>
+  <div id="msg"></div>
+  {% if uploaded %}<div class="ok">Загружено файлов: {{ uploaded }}</div>{% endif %}
+
+  <div class="files">
+    {% for e in dirs %}
+      <div class="frow">
+        <a class="flink" href="/disk/{{ e.rel | urlpath }}">
+          {% if e.stub %}<span class="fico d">{{ '🔓' if e.sealed == 'open' else '🔒' }}</span>
+          {% else %}<span class="fico d">▦</span>{% endif %}
+          <span class="fname">{{ e.name }}</span>
+        </a>
+        <span class="fmeta muted">{{ e.mtime_h }}</span>
+        {{ actions(e, rel) }}
+      </div>
+    {% endfor %}
+    {% for e in files %}
+      <div class="frow">
+        <a class="flink" href="/disk/view/{{ e.rel | urlpath }}">
+          {% if e.stub %}<span class="fico">{{ '🔓' if e.sealed == 'open' else '🔒' }} {{ e.label }}</span>
+          {% else %}<span class="fico {{ e.kind }}">{{ e.label }}</span>{% endif %}
+          <span class="fname">{{ e.name }}</span>
+        </a>
+        <span class="fmeta muted">{{ e.size_h }}{% if e.size_h %} · {% endif %}{{ e.mtime_h }}</span>
+        {{ actions(e, rel) }}
+      </div>
+    {% endfor %}
+    {% if not dirs and not files %}
+      <p class="note">Папка пуста. Создайте подпапку, заметку .md или перетащите файлы в область загрузки.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

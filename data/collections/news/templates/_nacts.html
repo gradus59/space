@@ -1,0 +1,16 @@
+<form method="post" action="/news/{{ i.id }}/read" data-target="#nacts">
+  <input type="hidden" name="read" value="{{ 0 if i.read_at else 1 }}">
+  <input type="hidden" name="partial" value="acts">
+  <button class="ghost">{{ 'Пометить непрочитанным' if i.read_at else 'Прочитано' }}</button>
+</form>
+<form method="post" action="/news/{{ i.id }}/fav" data-target="#nacts">
+  <input type="hidden" name="fav" value="{{ 0 if i.faved_at else 1 }}">
+  <input type="hidden" name="partial" value="acts">
+  <button class="ghost">{{ 'Убрать из избранного' if i.faved_at else 'В избранное' }}</button>
+</form>
+{% if i.verdict == 'noise' %}
+<form method="post" action="/news/{{ i.id }}/restore" data-target="#nacts">
+  <input type="hidden" name="partial" value="acts">
+  <button class="ghost">Вернуть из шума</button>
+</form>
+{% endif %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Рецепты{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <h1>Рецепты</h1>
+    <div class="toolbar">
+      <form class="filters" method="get" action="/recipes">
+        <input type="search" name="q" value="{{ q }}" placeholder="Найти рецепт или продукт" autocomplete="off">
+        <select name="cat" data-autosubmit>
+          <option value="">Все категории</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id|string == cat }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <select name="sort" data-autosubmit>
+          {% for key, label in [("name", "По названию"), ("added", "Недавно добавленные"), ("cooked", "Давно не готовил")] %}
+          <option value="{{ key }}" {{ 'selected' if key == sort }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <p class="chips">
+        <a class="chip" href="/recipes/products">Продукты · {{ stats.products }}</a>
+        <a class="chip" href="/recipes/pick">Подбор по ингредиентам</a>
+      </p>
+      <p class="quick-add"><a class="btn" href="/recipes/new">+ Рецепт</a></p>
+    </div>
+
+    <div class="grid">
+      <a class="tile add" href="/recipes/new">
+        <div class="poster"><span class="plus">+</span><span>Добавить рецепт</span></div>
+      </a>
+      {% for r in items %}
+      <a class="tile" href="/recipes/{{ r.id }}">
+        <div class="poster">
+          {% if r.photo %}<img loading="lazy" src="/media/recipes/photos/{{ r.photo }}" alt="">
+          {% else %}<div class="noposter">{{ r.name }}</div>{% endif %}
+          {% if r.cooked_n %}<span class="badge {{ 'rated' if r.cooked_last }}" title="Готовил {{ r.cooked_n }} {{ r.cooked_n|plural('раз','раза','раз') }}">✓</span>{% endif %}
+        </div>
+        <div class="cap">
+          <b>{{ r.name }}</b>
+          <span>{{ r.category or '' }}{% if r.totals.per_serving.kcal %} · {{ r.totals.per_serving.kcal|round|int|num }} ккал/порц.{% endif %}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% if not items and stats.recipes %}<p class="note">Ничего не нашлось.</p>{% endif %}
+    {% if not stats.recipes %}<p class="note">Пока пусто. Нажми «+ Рецепт» — собери блюдо из продуктов справочника.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

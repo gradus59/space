@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Настройки AI{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Настройки AI</h1>
+    <p class="muted">Модели pi: вызов идёт через <code>pi -p</code> без инструментов, сессий и
+      доступа к файлам — и попадает в журнал агентов.</p>
+
+    <div class="toolbar">
+      <nav class="tabs">
+        {% for key, label in tabs %}
+        <a class="tab {{ 'on' if tab == key }}" href="?tab={{ key }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    {% if tab == 'presets' %}
+    {% if router_error %}<p class="note"><span class="failc">{{ router_error }}</span></p>{% endif %}
+    {% if router_saved %}<p class="note"><span class="ok-inline">Пресет сохранён.</span></p>{% endif %}
+    {% if router_deleted %}<p class="note"><span class="ok-inline">Пресет удалён.</span></p>{% endif %}
+
+    <h3>Пресеты думателя и делателя</h3>
+    <p class="muted small">Каждый пресет — отдельная модель <code>space-router/ID</code> в pi.
+      Shift+Tab: low — делатель, high — думатель. После создания или удаления выполните /reload в pi.</p>
+    {% for p in router_presets %}
+    <p><strong>{{ p.name }}</strong> · <code>space-router/{{ p.id }}</code><br>
+      <span class="muted small">Думатель: {{ p.thinker.model }} · {{ p.thinker.level }};
+        делатель: {{ p.doer.model }} · {{ p.doer.level }}</span></p>
+    <form action="/settings/ai/router/delete" method="post"
+          onsubmit="return confirm('Удалить этот пресет?')">
+      <input type="hidden" name="preset_id" value="{{ p.id }}">
+      <button class="ghost" type="submit">Удалить</button>
+    </form>
+    {% endfor %}
+    {% if not router_presets %}<p class="note">Пресетов пока нет.</p>{% endif %}
+    <form action="/settings/ai/router" method="post">
+      <h3>Новый пресет</h3>
+      <p><label>Название <input name="name" maxlength="100" required></label>
+      <label>ID <input name="preset_id" pattern="[a-z0-9][a-z0-9_-]{0,63}" required placeholder="my-pair"></label></p>
+      {% for role, label in [('thinker', 'Думатель'), ('doer', 'Делатель')] %}
+      <p><label>{{ label }}
+        <select name="{{ role }}_model" class="router-model" required>
+          {% for provider, models in grouped.items() %}<optgroup label="{{ provider }}">
+            {% for m in models %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+          </optgroup>{% endfor %}
+        </select></label>
+        <label>Уровень <select name="{{ role }}_level" class="router-level" required></select></label></p>
+      {% endfor %}
+      <button>Создать пресет</button>
+    </form>
+    <script>
+      (() => {
+        const levels = {{ router_levels | tojson }};
+        document.querySelectorAll('.router-model').forEach(model => {
+          const select = model.closest('p').querySelector('.router-level');
+          const update = () => {
+            select.replaceChildren(...(levels[model.value] || []).map(level => new Option(level, level)));
+          };
+          model.addEventListener('change', update); update();
+        });
+      })();
+    </script>
+
+    {% else %}
+    <h3>Агенты под задачи</h3>
+    <p class="muted small">У каждой задачи своя модель: что выбрано — то и вызывается.
+      «Проверить» тестирует выбранное значение (одна строка в журнал).</p>
+
+    {% for a in agents %}
+    <h3 id="agent-{{ a.key | replace('_model', '') }}">{{ a.name }}</h3>
+    <form class="ask" action="/settings/ai/save" method="post" data-target="#ai-result" data-busy="…">
+      <input type="hidden" name="key" value="{{ a.key }}">
+      <div class="row">
+        <select name="model">
+          {% for provider, models in grouped.items() %}
+          <optgroup label="{{ provider }}">
+            {% for m in models %}
+            <option value="{{ m }}" {{ 'selected' if m == a.model }}>{{ m.split('/', 1)[1] }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+          {% if a.model not in all %}<option value="{{ a.model }}" selected>{{ a.model }}</option>{% endif %}
+        </select>
+        <button>Сохранить</button>
+        <button class="ghost" formaction="/settings/ai/test">Проверить</button>
+      </div>
+    </form>
+    <p class="muted small">{{ a.hint }}.</p>
+    {% endfor %}
+
+    <p class="muted small">Список: локальный провайдер space, проверенные zai и модели из ~/.pi/agent/models.json.</p>
+
+    <div id="ai-result"></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

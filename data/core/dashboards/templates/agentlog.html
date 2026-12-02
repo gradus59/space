@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Журнал агентов{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Журнал агентов</h1>
+    <p class="muted">Всё, что агенты делали в пространстве: вызовы инструментов, правки файлов, промпты.
+      Сырые таблицы — через <code>view.cmd</code> (Datasette).</p>
+
+    {% if not s %}
+      <p class="note">База журнала не найдена. Запиши хотя бы одно событие агентом — и здесь появится сводка.</p>
+    {% else %}
+    <div class="cards">
+      <div class="card"><b>{{ s.total | num }}</b><span>событий всего</span></div>
+      <div class="card"><b>{{ s.today | num }}</b><span>за сегодня</span></div>
+      <div class="card"><b>{{ s.size_mb | rating }}</b><span>МБ база</span></div>
+      <div class="card"><b>{{ s.agents | length }}</b><span>агентов</span></div>
+      <div class="card"><b>{{ s.models | length }}</b><span>моделей</span></div>
+    </div>
+    <p class="muted small">Период данных: {{ s.first_ts[:16].replace('T', ' ') }} — {{ s.last_ts[:16].replace('T', ' ') }}</p>
+
+    <div class="dcols">
+      <div>
+        <h3>Агенты</h3>
+        <table class="dtable">
+          <tr><th>агент</th><th class="num">событий</th><th class="num">последнее</th></tr>
+          {% for a in s.agents %}
+            <tr>
+              <td><a href="/dash/agentlog/drill?agent={{ a.agent | urlencode }}">{{ a.agent }}</a></td>
+              <td class="num">{{ a.n | num }}</td>
+              <td class="num muted">{{ a.last_ts[5:16].replace('T', ' ') }}</td>
+            </tr>
+          {% endfor %}
+        </table>
+      </div>
+      <div>
+        <h3>Модели</h3>
+        <table class="dtable">
+          <tr><th>модель</th><th class="num">событий</th><th class="num">последнее</th></tr>
+          {% for m in s.models %}
+            <tr>
+              <td><a href="/dash/agentlog/drill?model={{ m.m | urlencode }}">{{ m.m if m.m != 'none' else '(без модели)' }}</a></td>
+              <td class="num">{{ m.n | num }}</td>
+              <td class="num muted">{{ m.last_ts[5:16].replace('T', ' ') }}</td>
+            </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+
+    {% if s.presets %}
+    <h3>Пресеты <span class="muted small">(выбранная в pi пара моделей; внутри — какая модель отвечала)</span></h3>
+    <div class="dcols">
+      <div>
+        <table class="dtable">
+          <tr><th>пресет</th><th class="num">событий</th><th class="num">моделей внутри</th><th class="num">последнее</th></tr>
+          {% for p in s.presets %}
+            <tr>
+              <td><a href="/dash/agentlog/drill?preset={{ p.p | urlencode }}">{{ p.p }}</a></td>
+              <td class="num">{{ p.n | num }}</td>
+              <td class="num">{{ p.models }}</td>
+              <td class="num muted">{{ p.last_ts[5:16].replace('T', ' ') }}</td>
+            </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <h3>Таблицы базы</h3>
+    <table class="dtable">
+      <tr><th>таблица</th><th class="num">строк</th><th class="num">МБ</th></tr>
+      {% for t in s.tables %}
+        <tr>
+          <td>{{ t.name }}{% if t.kind == 'view' %} <span class="muted small">(view)</span>{% endif %}</td>
+          <td class="num">{{ t.rows | num }}</td>
+          <td class="num muted">{{ t.size_mb | rating if t.size_mb is defined else '' }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+
+    <h3>Действия (всё время)</h3>
+    <div class="chips">
+      {% for a in s.actions %}
+        <span class="chip">{{ a.action }} <span class="muted">{{ a.n | num }}</span></span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

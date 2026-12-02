@@ -1,0 +1,40 @@
+<form class="confirm compact" action="/films/add/{{ item.id }}/search" method="post" data-target="#step" data-busy="Ищу в ПоискКино…">
+  <div class="row">
+    <input name="query" value="{{ query }}" required autocomplete="off">
+    <input name="year" value="{{ year or '' }}" placeholder="год" inputmode="numeric" class="year">
+    <button class="ghost">Искать заново</button>
+  </div>
+</form>
+
+{% if error == "nokey" %}
+<div class="error">
+  Нет ключа ПоискКино. Получи его у Telegram-бота <b>@poiskkinodev_bot</b> и запиши в
+  <code>E:\space-data\.env</code> строкой <code>POISKKINO_API_KEY=твой_ключ</code>, затем перезапусти сервер.
+</div>
+{% elif error %}
+<div class="error">{{ error }}</div>
+{% elif not candidates %}
+<p class="note">Ничего не найдено. Попробуй другое написание или оригинальное название.</p>
+{% else %}
+<p class="lead">Какой из них?</p>
+<div class="cands">
+  {% for c in candidates %}
+  <form action="/films/add/{{ item.id }}/pick" method="post" data-target="#step"
+        class="cand {{ 'year-match' if year and c.year == year }} {{ 'owned' if c.owned }}">
+    <input type="hidden" name="kp_id" value="{{ c.kp_id }}">
+    <button {{ 'disabled' if c.owned }}>
+      <div class="poster">{% if c.poster %}<img src="{{ c.poster }}" loading="lazy" alt="">{% else %}<div class="noposter">{{ c.name }}</div>{% endif %}</div>
+      <div class="info">
+        <b>{{ c.name }}</b>
+        {% if c.original and c.original != c.name %}<span class="muted">{{ c.original }}</span>{% endif %}
+        <span>{{ c.year or '—' }} · {{ c.type }}{% if c.length %} · {{ c.length }} мин{% endif %}</span>
+        {% if c.countries or c.genres %}<span class="muted">{{ c.countries }}{% if c.countries and c.genres %} · {% endif %}{{ c.genres }}</span>{% endif %}
+        {% if c.rating_kp %}<span class="r">КП {{ c.rating_kp|rating }} <small>{{ c.votes_kp|num }}</small>{% if c.rating_imdb %} · IMDb {{ c.rating_imdb|rating }}{% endif %}</span>{% endif %}
+        {% if c.description %}<p>{{ c.description|truncate(170) }}</p>{% endif %}
+        {% if c.owned %}<em>уже в коллекции</em>{% endif %}
+      </div>
+    </button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}

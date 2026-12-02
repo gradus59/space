@@ -1,0 +1,9 @@
+<aside class="dside">
+  <div class="dhead">AI</div>
+  {% for i in items %}
+    <a class="ditem {{ 'on' if i.id == item_id }}" href="/ai/{{ i.id }}">{{ i.name }}</a>
+  {% endfor %}
+  {% if not items %}
+    <span class="ditem muted">пока пусто</span>
+  {% endif %}
+</aside>

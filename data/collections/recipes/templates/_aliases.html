@@ -1,0 +1,15 @@
+<div class="chips" id="aliases">
+  {% for a in p.aliases %}
+  <span class="chip">{{ a }}
+    <form class="inline" method="post" action="/recipes/alias/remove" data-target="#aliases">
+      <input type="hidden" name="key" value="{{ a }}">
+      <input type="hidden" name="pid" value="{{ p.id }}">
+      <button class="linkish" title="Убрать алиас">×</button>
+    </form>
+  </span>
+  {% endfor %}
+  <form class="inline addalias" method="post" action="/recipes/products/{{ p.id }}/alias" data-target="#aliases">
+    <input name="alias" placeholder="+ алиас" required autocomplete="off">
+    <button class="ghost">Добавить</button>
+  </form>
+</div>

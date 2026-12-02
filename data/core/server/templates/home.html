@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+{% block main %}
+<div class="home">
+  <h1>Пространство</h1>
+  <p class="muted">Личное: фильмы, файлы и то, что делают в нём агенты.</p>
+
+  <form class="searchbox" action="/search" method="get">
+    <input type="search" name="q" placeholder="Поиск по пространству…" value="">
+    <button>Найти</button>
+  </form>
+
+  <div class="hcards">
+    <a class="hcard" href="/films">
+      <span>Фильмы</span>
+      <b class="big">{{ films_stats.total | num }}</b>
+      <span class="muted">{{ films_stats.watched | num }} смотрел · {{ films_stats.unwatched | num }} в списке</span>
+    </a>
+    <a class="hcard" href="/recipes">
+      <span>Рецепты</span>
+      <b class="big">{{ recipes_stats.recipes | num }}</b>
+      <span class="muted">{{ recipes_stats.recipes | plural('рецепт','рецепта','рецептов') }} · {{ recipes_stats.products | num }} продуктов</span>
+    </a>
+    <a class="hcard" href="/news">
+      <span>Новости</span>
+      <b class="big">{{ unread.news | num }}</b>
+      <span class="muted">непрочитанных{% if unread.digests %} · {{ unread.digests }} {{ unread.digests | plural('дайджест не прочитан','дайджеста не прочитано','дайджестов не прочитано') }}{% endif %}</span>
+    </a>
+    <a class="hcard" href="/disk">
+      <span>Диск</span>
+      <b class="big">{{ disk_files | num }}</b>
+      <span class="muted">файлов в {{ disk_folders | num }} папках</span>
+    </a>
+    <a class="hcard" href="/dash">
+      <span>Дашборды · журнал агентов</span>
+      <b class="big">{{ events | num }}</b>
+      <span class="muted">событий · {{ db_mb | rating }} МБ</span>
+    </a>
+  </div>
+</div>
+{% endblock %}

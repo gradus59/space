@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Ключ восстановления{% endblock %}
+
+{% macro why() %}
+  <p class="vsub2 vwhy no-print">Зачем: если мастер-пароль будет забыт, на странице замка есть
+    «Забыли пароль? Войти по ключу восстановления» — ключ открывает сейф и сразу задаёт новый
+    пароль. <b>Без пароля и без ключа данных нет</b>, никакого «восстановления доступа» не существует.</p>
+{% endmacro %}
+
+{% block main %}
+<div class="vaultbox recovery">
+  <div class="vlock">🔑</div>
+
+  {% if key %}
+    <h2 class="no-print">{{ 'Сейф создан — вот ключ восстановления' if is_new else ('Ключ перевыпущен' if reissue else 'Ключ восстановления создан') }}</h2>
+    <p class="vsub2 no-print">Показываем его <b>только один раз</b>: повторно посмотреть нельзя, ключ нигде
+      не хранится. Запишите или распечатайте и храните <b>не на этом ПК</b> — бумага, фото
+      на телефоне, менеджер паролей.</p>
+
+    <div class="print-only rhint">Пространство · ключ восстановления сейфа · создан {{ created_h }}<br>
+      Пароль от сейфа забыт: страница замка → «Забыли пароль? Войти по ключу восстановления».</div>
+    <div class="rkeybox" id="rkeybox">{% for g in key.split('-') %}<span class="rg">{{ g }}{% if not loop.last %}-{% endif %}</span>{% endfor %}</div>
+    <p class="rmeta no-print">48 цифр, 8 групп по 6. При вводе дефисы не нужны.</p>
+
+    <div class="racts no-print">
+      <button type="button" class="btn" data-copy="#rkeybox" data-copied="Скопировано">Скопировать</button>
+      <button type="button" class="btn ghost" data-print>Распечатать</button>
+      <a class="btn ghost" href="{{ next_ }}">Продолжить →</a>
+    </div>
+    {{ why() }}
+  {% else %}
+    <h2>Ключ восстановления</h2>
+    {% if has %}
+      <p class="vsub2">Ключ создан {{ created_h }}. Показать его снова нельзя: ключ нигде не хранится,
+        на диске — только обёртка. Если запись потеряна — перевыпустите: <b>старый ключ перестанет
+        действовать</b>, как только записан новый.</p>
+    {% else %}
+      <p class="vsub2">Ключа пока нет. Сейчас сейф открывается только мастер-паролем: забыли его —
+        данных нет. Ключ восстановления — запасной вход: 48 цифр, показывается один раз,
+        храните его не на этом ПК.</p>
+    {% endif %}
+    {{ why() }}
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post" action="/disk/vault/recovery" class="vform"{% if has %} data-confirm="Перевыпустить ключ? Старый ключ перестанет действовать, как только записан новый. Если его запись ещё у вас — она станет бесполезной."{% endif %}>
+      <input type="hidden" name="next" value="{{ next_ }}">
+      <button>{{ 'Перевыпустить ключ' if has else 'Создать ключ' }}</button>
+    </form>
+    <p class="vback"><a class="back" href="{{ next_ }}">← назад</a></p>
+  {% endif %}
+</div>
+{% endblock %}

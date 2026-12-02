@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_pw.html" import pwfield, pwslot %}
+{% block title %}Сейф{% endblock %}
+
+{% block main %}
+<div class="vaultbox">
+  <div class="vlock">{{ '🔓' if mode == 'setup' else '🔒' }}</div>
+
+  {% if mode == 'setup' %}
+    <h2>Создание сейфа</h2>
+    <p class="vsub2">Один мастер-пароль на все защищённые папки и файлы диска.
+      Он нигде не хранится. Сразу после создания вы получите <b>ключ восстановления</b> —
+      запишите его и храните не на этом ПК: без пароля и без ключя данных нет.</p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post" action="/disk/vault/setup" class="vform">
+      <input type="hidden" name="next" value="{{ next_ }}">
+      <label for="pw1">Мастер-пароль</label>
+      {{ pwfield('pw1', 'pw1', 'от 8 символов', 'new-password', autofocus=true) }}
+      <div class="pwbar" data-pwbar="pw1"><i></i><i></i><i></i></div>
+      <div class="pwhint" data-pwhint="pw1">надёжность: —</div>
+      <label for="pw2">Повторите пароль</label>
+      {{ pwfield('pw2', 'pw2', 'ещё раз', 'new-password') }}
+      <button>Создать сейф и продолжить</button>
+    </form>
+  {% else %}
+    <h2>Сейф закрыт</h2>
+    {% if name %}<p class="vname">«{{ name }}»</p>{% endif %}
+    {% if strays %}
+      <div class="warn vstrays">В закрытую папку-сейф извне положили файлов: {{ strays }}.
+        После открытия они будут зашифрованы.</div>
+    {% endif %}
+    {% if notice %}<div class="ok vnotice">{{ notice }}</div>{% endif %}
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post" action="/disk/vault/unlock" class="vform">
+      <input type="hidden" name="next" value="{{ next_ }}">
+      <label for="password">Мастер-пароль</label>
+      {{ pwfield('password', 'password', 'пароль сейфа', 'current-password', autofocus=true) }}
+      <button>Открыть сейф</button>
+    </form>
+
+    <details class="vsub"{% if pw_form %} open{% endif %}>
+      <summary>Сменить пароль</summary>
+      <form method="post" action="/disk/vault/passwd" class="vform vcard">
+        <input type="hidden" name="back" value="{{ next_ }}">
+        <label for="old">Текущий пароль</label>
+        {{ pwfield('old', 'old', 'старый пароль') }}
+        <label for="new1">Новый пароль</label>
+        {{ pwslot('new1', 'new1', 'от 8 символов') }}
+        <label for="new2">Повторите новый</label>
+        {{ pwfield('new2', 'new2', 'ещё раз', 'new-password') }}
+        <button class="ghost">Сменить пароль</button>
+      </form>
+    </details>
+
+    <details class="vsub" id="recover"{% if recover_open %} open{% endif %}>
+      <summary>Забыли пароль? Войти по ключу восстановления</summary>
+      <form method="post" action="/disk/vault/recover" class="vform vcard">
+        <input type="hidden" name="next" value="{{ next_ }}">
+        <label for="rkey">Ключ восстановления — 48 цифр</label>
+        <textarea id="rkey" name="key" rows="3" class="rkeyin" autocomplete="off" autocapitalize="off"
+                  autocorrect="off" spellcheck="false" inputmode="numeric"
+                  placeholder="123456-789012-…">{{ key_value }}</textarea>
+        <p class="vnote">Дефисы и пробелы не важны — вставляйте как записано.</p>
+        <label for="npw1">Новый пароль</label>
+        {{ pwslot('npw1', 'pw1', 'от 8 символов') }}
+        <label for="npw2">Повторите новый</label>
+        {{ pwfield('npw2', 'pw2', 'ещё раз', 'new-password') }}
+        <button class="ghost">Войти и сменить пароль</button>
+      </form>
+    </details>
+  {% endif %}
+
+  <p class="vback"><a class="back" href="/disk">← к диску</a></p>
+</div>
+{% endblock %}

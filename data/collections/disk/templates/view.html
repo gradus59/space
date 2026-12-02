@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ name }}{% endblock %}
+{% block main %}
+<div class="disk">
+  <div class="crumbs">
+    <a href="/disk">Диск</a>
+    {% for c in crumbs %}<span>/</span><a href="/disk/{{ c.rel | urlpath }}">{{ c.name }}</a>{% endfor %}
+    <span>/ <b>{{ name }}</b></span>
+  </div>
+
+  <div class="toolbar viewbar">
+    {% if kind == 'md' or kind == 'drawio' %}<a class="btn" href="/disk/edit/{{ rel | urlpath }}">Редактировать</a>{% endif %}
+    {% if sealed %}<span class="chip locked">🔒 в сейфе</span>
+    {% else %}
+    <form class="inline" method="post" action="/disk/open">
+      <input type="hidden" name="path" value="{{ rel }}">
+      <input type="hidden" name="back" value="/disk/view/{{ rel | urlpath }}">
+      <button class="ghost">Открыть на ПК</button>
+    </form>
+    {% endif %}
+    <a class="btn ghost" href="{{ raw_url }}" download>Скачать</a>
+    <details class="mv mvbar">
+      <summary class="btn ghost" title="Залить новую версию в этот же файл">Заменить…</summary>
+      <form method="post" action="/disk/replace" enctype="multipart/form-data" class="mvform"
+            data-target="#msg" data-busy="Заменяю…"
+            data-confirm="Заменить содержимое «{{ name }}» выбранным файлом? Имя и место файла не меняются.">
+        <input type="hidden" name="path" value="{{ rel }}">
+        <input type="hidden" name="back" value="/disk/view/{{ rel | urlpath }}">
+        <input type="file" name="file" required>
+        <button>Заменить</button>
+      </form>
+    </details>
+    <details class="mv mvbar">
+      <summary class="btn ghost">Переместить</summary>
+      <form method="post" action="/disk/move" class="mvform" data-target="#msg">
+        <input type="hidden" name="path" value="{{ rel }}">
+        <select name="to">
+          {% for f in folders %}<option value="{{ f.rel }}">{{ f.label }}</option>{% endfor %}
+        </select>
+        <button>OK</button>
+      </form>
+    </details>
+    <details class="mv mvbar rn">
+      <summary class="btn ghost" title="Переименовать файл — имя и подписи вкладок в draw.io берутся из него">Переименовать</summary>
+      <form method="post" action="/disk/rename" class="mvform" data-target="#msg">
+        <input type="hidden" name="path" value="{{ rel }}">
+        <input type="hidden" name="back" value="view/{{ rel }}">
+        <input name="name" value="{{ name }}" class="rnin" required aria-label="Новое имя файла">
+        <button>OK</button>
+      </form>
+    </details>
+    <form class="inline" method="post" action="/disk/delete" data-target="#msg"
+          data-confirm="{% if sealed %}Удалить «{{ name }}» из сейфа безвозвратно? Корзины не будет.{% else %}Удалить «{{ name }}»? Попадёт в корзину Windows — можно восстановить.{% endif %}">
+      <input type="hidden" name="path" value="{{ rel }}">
+      <input type="hidden" name="back" value="{{ parent_rel }}">
+      <button class="ghost danger-btn">Удалить</button>
+    </form>
+  </div>
+  <div id="msg"></div>
+
+  {% if sealed and kind != 'md' %}
+  <p class="note">{% if kind == 'drawio' %}Схема в сейфе редактируется прямо в браузере —
+    «Редактировать»: XML при сохранении шифруется в память, на диск не пишется.
+    Для правки в draw.io Desktop — «Скачать», потом «Заменить…».{% else %}В сейфе файл можно смотреть и скачать.
+    Правка в своём приложении: скачайте, поправьте и верните кнопкой «Заменить…» —
+    новая версия зашифруется в тот же файл прямо в сейфе.{% endif %}</p>
+  {% endif %}
+
+  {% if kind != 'md' %}
+  <div class="viewcap"><b>{{ name }}</b>{% if parent_rel %} <span class="muted">· {{ parent_rel }}</span>{% endif %}</div>
+  {% endif %}
+
+  {% if kind == 'md' %}
+    <article class="mdview">
+      {% if md_html %}{{ md_html | safe }}
+      {% else %}<p class="note">Файл пуст. Нажмите «Редактировать» и напишите первый абзац.</p>{% endif %}
+    </article>
+  {% elif kind == 'pdf' %}
+    <embed class="pdfview" src="{{ raw_url }}" type="application/pdf">
+  {% elif kind == 'drawio' %}
+    <div id="dtabs" class="dtabs" hidden></div>
+    <div id="drawio" class="drawioview" data-src="{{ raw_url }}"></div>
+    <script src="/static/vendor/viewer-static.min.js"></script>
+    <script>
+      const box = document.getElementById('drawio');
+      const tabsEl = document.getElementById('dtabs');
+      fetch(box.dataset.src)
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(xml => {
+          // страницы drawio (вкладки в редакторе): показываем их имена и даём переключать;
+          // без этого viewer-static молча рисует только первую страницу
+          const doc = new DOMParser().parseFromString(xml, 'application/xml');
+          const diagrams = [...doc.getElementsByTagName('diagram')];
+          const show = (i) => {
+            tabsEl.querySelectorAll('button').forEach((b, j) => b.classList.toggle('active', j === i));
+            let pageXml = xml;
+            if (diagrams.length) {
+              const mx = doc.documentElement.cloneNode(false);
+              mx.appendChild(diagrams[i]);
+              pageXml = new XMLSerializer().serializeToString(mx);
+            }
+            box.innerHTML = '';
+            box.dataset.mxgraph = JSON.stringify({
+              highlight: '#f0b54a', nav: true, resize: true,
+              toolbar: 'zoom layers lightbox', 'auto-fit': true,
+              xml: pageXml
+            });
+            GraphViewer.createViewerForElement(box);
+          };
+          diagrams.forEach((d, i) => {
+            const b = document.createElement('button');
+            b.className = 'dtab';
+            b.textContent = d.getAttribute('name') || ('Страница ' + (i + 1));
+            b.addEventListener('click', () => show(i));
+            tabsEl.appendChild(b);
+          });
+          tabsEl.hidden = diagrams.length < 2;
+          show(0);
+        })
+        .catch(err => { box.innerHTML = '<p class="error">Не удалось открыть схему: ' + String(err.message || err) + '</p>'; });
+    </script>
+  {% elif kind == 'image' %}
+    <img class="imgview" src="{{ raw_url }}" alt="{{ name }}">
+  {% elif kind == 'html' %}
+    <iframe class="htmlview" src="{{ raw_url }}" title="{{ name }}"
+            sandbox="allow-scripts allow-forms allow-popups"></iframe>
+  {% else %}
+    <p class="note">Такой тип ({{ name.rsplit('.', 1)[-1] }}) пока показывается только скачиванием.</p>
+  {% endif %}
+</div>
+{% endblock %}

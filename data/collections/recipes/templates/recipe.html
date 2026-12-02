@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ r.name }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <a class="back" href="/recipes">← Рецепты</a>
+    {% if msgs %}<p class="ok">{{ msgs|join(' · ') }}</p>{% endif %}
+    <h1>{{ r.name }}</h1>
+    <p class="chips">
+      {% if r.category %}<a class="chip" href="/recipes?cat={{ r.category_id }}">{{ r.category }}</a>{% endif %}
+      <span class="chip">Порций: {{ r.portions }}</span>
+      {% if r.output_g %}<span class="chip">Выход: {{ r.output_g|round|int|num }} г</span>{% endif %}
+      <span class="chip">Масштаб:
+        {% for s in scales %}<a class="chip {{ 'on' if s == scale }}" href="/recipes/{{ r.id }}?scale={{ s }}">×{{ s }}</a>{% endfor %}
+      </span>
+    </p>
+
+    {% if r.photo %}<img class="rec-photo" src="/media/recipes/photos/{{ r.photo }}" alt="{{ r.name }}">{% endif %}
+
+    <div class="cards nutri">
+      <div class="card"><b>{{ r.totals.weight|round|int|num }} г</b><span>вес {{ 'по выходу' if r.totals.output_g else 'по ингредиентам' }}</span></div>
+      <div class="card"><b>{{ r.totals.kcal|round|int|num }}</b><span>ккал всего</span></div>
+      <div class="card"><b>{{ r.totals.per100_kcal|round|int|num if r.totals.per100_kcal else '—' }}</b><span>ккал на 100 г</span></div>
+      <div class="card"><b>{{ r.totals.per_serving.kcal|round|int|num }}</b><span>ккал на порцию</span></div>
+      <div class="card bju">
+        <div class="bju-item">
+          <b>{{ '%.1f'|format(r.totals.protein) }} г</b>
+          <span>белки · на порцию {{ '%.1f'|format(r.totals.per_serving.protein) }} г</span>
+        </div>
+        <div class="bju-item">
+          <b>{{ '%.1f'|format(r.totals.fat) }} г</b>
+          <span>жиры · на порцию {{ '%.1f'|format(r.totals.per_serving.fat) }} г</span>
+        </div>
+        <div class="bju-item">
+          <b>{{ '%.1f'|format(r.totals.carb) }} г</b>
+          <span>углеводы · на порцию {{ '%.1f'|format(r.totals.per_serving.carb) }} г</span>
+        </div>
+      </div>
+    </div>
+    {% if r.totals.missing %}<p class="hint warn">{{ r.totals.missing }} {{ r.totals.missing|plural('ингредиент','ингредиента','ингредиентов') }} без расчёта — суммы по остальному.</p>{% endif %}
+
+    <div id="cooked">{% include "_cooked.html" %}</div>
+
+    <details class="leftovers">
+      <summary>Остатки — что приготовить из этого</summary>
+      <form class="pickform" method="get" action="/recipes/pick">
+        {% for i in pick_form %}
+        <label><input type="checkbox" name="ing" value="{{ i.product_id }}" checked> {{ i.name }}</label>
+        {% endfor %}
+        <button>Подобрать рецепты</button>
+        <p class="hint">Сними галочки с того, что не осталось.</p>
+      </form>
+    </details>
+
+    <h3>Ингредиенты</h3>
+    {# ячейка Б/Ж/У: граммы вклада строки и доля в общем — видно, чем можно поиграть #}
+    {% macro bju_cell(value, total) -%}
+    <td class="num">{% if value is not none %}{{ '%.1f'|format(value) }} г{% if total %}<span class="share">{{ (value / total * 100)|round|int }}%</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+    {%- endmacro %}
+    <div class="ing-scroll">
+    <table class="dtable ing">
+      <thead><tr><th>Продукт</th><th>Количество</th><th>Вес</th><th class="num">ккал</th>
+        <th class="num" title="Белки">Б</th><th class="num" title="Жиры">Ж</th><th class="num" title="Углеводы">У</th>
+        <th>Примечание</th></tr></thead>
+      <tbody>
+      {% for i in r['items'] %}
+      <tr class="{{ 'opt' if i.optional }}">
+        <td>
+          <a href="/recipes/products/{{ i.product_id }}">{{ i.name }}</a>
+          {% if i.optional %}<span class="muted">можно без</span>{% endif %}
+        </td>
+        <td>{{ i.qty_text }}</td>
+        <td>{% if i.weight_g %}{{ i.weight_g|round|int|num }} г{% else %}<span class="muted">{{ i.no_calc }}</span>{% endif %}</td>
+        <td class="num">{% if i.kcal is not none %}{{ i.kcal|round|int|num }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        {{ bju_cell(i.protein, r.totals.protein) }}
+        {{ bju_cell(i.fat, r.totals.fat) }}
+        {{ bju_cell(i.carb, r.totals.carb) }}
+        <td class="note-cell">{{ i.note or '' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th>Итого</th><th></th><th>{{ r.totals.weight|round|int|num }} г</th><th class="num">{{ r.totals.kcal|round|int|num }}</th>
+          <th class="num">{{ '%.1f'|format(r.totals.protein) }} г</th>
+          <th class="num">{{ '%.1f'|format(r.totals.fat) }} г</th>
+          <th class="num">{{ '%.1f'|format(r.totals.carb) }} г</th><th></th></tr>
+      </tfoot>
+    </table>
+    </div>
+
+    {% if r.note %}<h3>Заметка</h3><div class="desc">{{ r.note|e|replace('\n', '<br>')|safe }}</div>{% endif %}
+
+    <div class="hint foot">
+      Добавлен {{ (r.created_at or '')[:10] }}
+      · <a href="/recipes/{{ r.id }}/edit">править</a>
+      <form class="inline" action="/recipes/{{ r.id }}/delete" method="post"
+            data-confirm="Удалить рецепт «{{ r.name }}»?"><button class="linkish danger">удалить</button></form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Правка справки{% endblock %}
+{% block main %}
+<div class="infopage">
+  <div class="crumbs"><a href="/info">Справка</a><span>/</span><b>правка</b></div>
+  <form class="editor" method="post" action="/info/save">
+    <textarea name="content" spellcheck="false" autofocus>{{ content }}</textarea>
+    <div class="toolbar">
+      <button>Сохранить</button>
+      <a class="btn ghost" href="/info">Отмена</a>
+      <span class="hint">Markdown: # заголовок, **жирный**, `код`, списки, таблицы, ```блоки```.</span>
+    </div>
+  </form>
+</div>
+{% endblock %}

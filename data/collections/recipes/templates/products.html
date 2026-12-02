@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Продукты{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <a class="back" href="/recipes">← Рецепты</a>
+    <h1>Продукты</h1>
+    {% if msgs %}<p class="ok">{{ msgs|join(' · ') }}</p>{% endif %}
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <div class="toolbar">
+      <form class="filters" method="get" action="/recipes/products">
+        <input type="search" name="q" value="{{ q }}" placeholder="Найти продукт" autocomplete="off">
+      </form>
+    </div>
+    <details class="newprod" {{ 'open' if open_new }}>
+        <summary>Добавить продукт</summary>
+        <form class="pform" method="post" action="/recipes/products">
+          <div class="fgrid">
+            <label class="wide">Название<input name="name" required placeholder="например, Сыр Чеддер"></label>
+            <label>ккал<input name="kcal" inputmode="decimal" placeholder="на 100"></label>
+            <label>Б<input name="protein" inputmode="decimal"></label>
+            <label>Ж<input name="fat" inputmode="decimal"></label>
+            <label>У<input name="carb" inputmode="decimal"></label>
+            <label>Вес шт, г<input name="piece_g" inputmode="decimal" placeholder="яйцо = 55"></label>
+            <label>Группа<input name="group_name" placeholder="Молочные продукты и яйца"></label>
+            <label>Цифры на
+              <select name="basis">
+                <option value="g">100 г</option>
+                <option value="ml">100 мл</option>
+              </select>
+            </label>
+          </div>
+          <p class="qnum-ai">
+            <button type="button" class="ghost" data-ai-nutrition>Подсказать цифры (AI)</button>
+            <span class="ai-mark"></span>
+          </p>
+          {% include "_ai_model.html" %}
+          <p class="formbar"><button>Добавить</button></p>
+        </form>
+      </details>
+
+    <table class="dtable prods">
+      <thead><tr>
+        <th>Продукт</th><th>Группа</th><th class="num">ккал</th><th class="num">Б</th>
+        <th class="num">Ж</th><th class="num">У</th><th>Вес шт.</th><th class="num">в рецептах</th>
+      </tr></thead>
+      <tbody>
+      {% for p in items %}
+      <tr>
+        <td><a href="/recipes/products/{{ p.id }}">{{ p.name }}</a>{% if p.basis == 'ml' %} <span class="muted">100 мл</span>{% endif %}</td>
+        <td class="muted">{{ p.group_name or '' }}</td>
+        {% if p.kcal is not none %}
+        <td class="num">{{ p.kcal|round|int|num }}</td>
+        <td class="num">{{ '%.1f'|format(p.protein or 0) }}</td>
+        <td class="num">{{ '%.1f'|format(p.fat or 0) }}</td>
+        <td class="num">{{ '%.1f'|format(p.carb or 0) }}</td>
+        {% else %}
+        <td class="num muted" colspan="4">без расчёта</td>
+        {% endif %}
+        <td>{{ (p.piece_g|round|int|num) ~ ' г' if p.piece_g else '' }}</td>
+        <td class="num">{{ p.used or '' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if not items %}<p class="note">Ничего не нашлось.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/recipes.js" defer></script>{% endblock %}

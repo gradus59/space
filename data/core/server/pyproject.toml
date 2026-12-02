@@ -1,0 +1,21 @@
+[project]
+name = "space-server"
+version = "0.1.0"
+description = "Personal space: local web server (core) hosting collections such as films"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "websockets>=13",
+    "jinja2>=3.1",
+    "httpx>=0.28",
+    "python-multipart>=0.0.18",
+    "markdown>=3.7",
+    "send2trash>=1.8",
+    "cryptography>=43",
+    "argon2-cffi>=23",
+    "segno>=1.6.6",
+]
+
+[tool.uv]
+package = false

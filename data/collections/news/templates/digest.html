@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Дайджест за {{ d.day }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <p class="muted small"><a href="/news/digests">← Дайджесты</a> · собран {{ d.finished_at or d.created_at }}</p>
+    <h1 class="nh1">Дайджест за {{ d.day }}</h1>
+
+    {% if d.status == 'error' %}
+    <p class="note">Дайджест не собрался: {{ d.error or 'агент не ответил' }}.</p>
+    <form method="post" action="/news/digests/build">
+      <input type="hidden" name="day" value="{{ d.day }}">
+      <button>Пересобрать</button>
+    </form>
+    {% elif not d.sections %}
+    <p class="note">Разобранных новостей за этот день не было.</p>
+    {% else %}
+    <p class="note">Новости дайджеста помечаются прочитанными при открытии этой страницы
+    (в ленте у них метка «дайджест»); своё время ручного чтения не перезатирается.</p>
+    {% if marked %}
+    <div class="ok njob">Помечено прочитанными: {{ marked }}</div>
+    {% endif %}
+
+    {% for s in d.sections %}
+    <section class="dsec">
+      <h2>{{ s.category or 'Без категории' }}
+        <span class="muted small">в дайджесте {{ s.snap | length }} из {{ s.total_day }} новостей дня</span>
+      </h2>
+      <ul class="dbuls">
+        {% set snap_by_id = {} %}
+        {% for x in s.snap %}{% if x.t %}{% set _ = snap_by_id.update({x.id: x}) %}{% endif %}{% endfor %}
+        {% for b in s.bullets %}
+        <li>
+          <p class="dbul">{{ b.text }}</p>
+          {% if b.ids %}
+          <div class="drefs">
+            {% for id in b.ids %}{% set x = snap_by_id.get(id) %}
+            {% if x %}
+              {% if d.byid.get(id) %}<a class="dref" href="/news/{{ id }}">{{ x.s }}: {{ x.t }}</a>
+              {% else %}<span class="dref dead" title="новость удалена по сроку хранения">{{ x.s }}: {{ x.t }}</span>{% endif %}
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <details>
+        <summary>Все новости раздела в дайджесте ({{ s.snap | length }})</summary>
+        {% for x in s.snap %}{% if x.t %}
+        <div class="dall">
+          {% if d.byid.get(x.id) %}<a href="/news/{{ x.id }}">{{ x.t }}</a>
+          {% else %}<span class="dead">{{ x.t }}</span>{% endif %}
+          <span class="muted small">{{ x.s }}</span>
+        </div>
+        {% endif %}{% endfor %}
+      </details>
+    </section>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Пространство{% endblock %} · Пространство</title>
+<link rel="stylesheet" href="/static/space.css{% if template_cache_key is defined %}?v={{ template_cache_key() }}{% endif %}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23f0b54a'/></svg>">
+<script src="/static/space.js{% if template_cache_key is defined %}?v={{ template_cache_key() }}{% endif %}" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">Пространство</a>
+  <nav>
+    <a href="/personal" class="{{ 'on' if section == 'personal' }}">Личное</a>
+    <a href="/disk" class="{{ 'on' if section == 'disk' }}">Диск</a>
+    <a href="/dash" class="{{ 'on' if section == 'dash' }}">Дашборды</a>
+    <a href="/tools" class="{{ 'on' if section == 'tools' }}">Инструменты</a>
+    <a href="/ai" class="{{ 'on' if section == 'ai' }}">AI</a>
+    <a href="/settings" class="{{ 'on' if section == 'settings' }}">Настройки</a>
+    <a href="/info" class="{{ 'on' if section == 'info' }}">Справка</a>
+  </nav>
+  {% if item_id == 'films' %}
+  <div class="quota" title="Запросы к ПоискКино за сегодня (демо-тариф: 200 в сутки)">
+    {% if has_key %}API {{ api_calls }} / {{ api_limit }}{% else %}<span class="warn">нет ключа ПоискКино</span>{% endif %}
+  </div>
+  {% endif %}
+  <details class="act pmenu">
+    <summary title="Сервер: перезагрузить / выключить"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></summary>
+    <div class="menu">
+      {% if lan_url is defined and lan_url() %}
+      <div class="menuinfo" title="Адрес этого ПК в домашней сети — открыть в браузере телефона (та же сеть Wi-Fi)">
+        <span class="cap">📱 с телефона</span>
+        <span class="val">{{ lan_url() }}</span>
+        <img class="lanqr" src="/lan/qr.svg" width="112" height="112"
+             alt="QR-код: адрес для телефона" loading="lazy">
+      </div>
+      {% endif %}
+      <button class="menuitem" data-power="restart">Перезагрузить</button>
+      <button class="menuitem" data-power="stop">Выключить</button>
+    </div>
+  </details>
+</header>
+<main>{% block main %}{% endblock %}</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

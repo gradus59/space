@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Фильмы{% endblock %}
+{% block main %}
+{% macro sccard(f) %}
+<div class="scard">
+  <a class="scposter" href="/films/{{ f.kp_id }}">
+    {% if f.poster_small_file %}<img loading="lazy" src="/media/films/posters/{{ f.poster_small_file }}" alt="">
+    {% elif f.poster_preview_url or f.poster_url %}<img loading="lazy" src="{{ f.poster_preview_url or f.poster_url }}" alt="">
+    {% else %}<div class="noposter">{{ f.name }}</div>{% endif %}
+  </a>
+  <div class="scap">
+    <a class="scname" href="/films/{{ f.kp_id }}">{{ f.name }}</a>
+    <span class="muted small">{{ f.year or '' }}{% if f.rating_kp %} · КП {{ f.rating_kp|rating }}{% endif %}</span>
+    {% if f.owned %}
+      <span class="added">✓ в списке</span>
+    {% else %}
+      <span id="sc-{{ f.kp_id }}">
+        <form action="/films/showcase/add" method="post" data-target="#sc-{{ f.kp_id }}">
+          <input type="hidden" name="kp_id" value="{{ f.kp_id }}">
+          <button class="addbtn" title="Добавить в коллекцию (без запроса поиска)">+ В список</button>
+        </form>
+      </span>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+{% macro reccard(f) %}
+<div class="scard" id="rec-{{ f.kp_id }}">
+  <a class="scposter" href="/films/{{ f.kp_id }}" title="Открыть карточку">
+    {% if f.poster %}<img loading="lazy" src="{{ f.poster }}" alt="">
+    {% else %}<div class="noposter">{{ f.name }}</div>{% endif %}
+  </a>
+  {% if not f.owned %}
+  <form class="recx" action="/films/rec/hide" method="post" data-target="#rec-{{ f.kp_id }}">
+    <input type="hidden" name="kp_id" value="{{ f.kp_id }}">
+    <button title="Не интересно: скрыть из рекомендаций">×</button>
+  </form>
+  {% endif %}
+  <div class="scap">
+    <a class="scname" href="/films/{{ f.kp_id }}">{{ f.name }}</a>
+    <span class="muted small">{{ f.year or '' }}{% if f.rating_kp %} · КП {{ f.rating_kp|rating }}{% endif %}{% if f.type_label %} · {{ f.type_label }}{% endif %}</span>
+    {% if f.why %}<span class="recwhy" title="{{ f.why }}">{{ f.why }}</span>{% endif %}
+    {% if f.owned %}
+      <span class="added">✓ <a href="/films/{{ f.kp_id }}">в списке</a></span>
+    {% else %}
+      <span id="rc-{{ f.kp_id }}">
+        <form action="/films/rec/add" method="post" data-target="#rc-{{ f.kp_id }}">
+          <input type="hidden" name="kp_id" value="{{ f.kp_id }}">
+          <button class="addbtn" title="Добавить в коллекцию (без запроса поиска)">+ В список</button>
+        </form>
+      </span>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+<h1>Фильмы</h1>
+
+{% if sc and (sc.popular or sc.rated) %}
+<section class="showcase">
+  <div class="schead"><h2>Витринка</h2><span class="muted small">новинки за {{ sc.day_disp }}</span></div>
+  {% if sc.popular %}
+  <h3 class="sctitle">Популярные новинки</h3>
+  <div class="scrow">{% for f in sc.popular %}{{ sccard(f) }}{% endfor %}</div>
+  {% endif %}
+  {% if sc.rated %}
+  <h3 class="sctitle">Высоко оценённые</h3>
+  <div class="scrow">{% for f in sc.rated %}{{ sccard(f) }}{% endfor %}</div>
+  {% endif %}
+</section>
+{% elif not has_key %}
+<p class="note">Витринка новинок появится, когда будет задан ключ ПоискКино (space-data\.env).</p>
+{% endif %}
+
+{% if rec and rec.cards %}
+<section class="showcase">
+  <div class="schead"><h2>Рекомендации</h2><span class="muted small">по твоим оценкам · пересчитано {{ rec.built_disp }}</span></div>
+  <div class="scrow">{% for f in rec.cards %}{{ reccard(f) }}{% endfor %}</div>
+  <div class="muted small recline">Пересчёт после: +{{ rec.need_watched }} {{ rec.need_watched|plural('просмотра','просмотров','просмотров') }} или +{{ rec.need_added }} {{ rec.need_added|plural('добавления','добавлений','добавлений') }}</div>
+</section>
+{% endif %}
+
+<div class="toolbar">
+  <nav class="tabs">
+    {% for key, label, n in [("all", "Все", stats.total), ("unwatched", "Не смотрел", stats.unwatched), ("watched", "Смотрел", stats.watched)] %}
+    <a class="tab {{ 'on' if status == key }}" href="?status={{ key }}&q={{ q|urlencode }}&genre={{ genre|urlencode }}&sort={{ sort }}">{{ label }} <span>{{ n }}</span></a>
+    {% endfor %}
+  </nav>
+  <form class="filters" method="get" action="/films">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Найти у себя" autocomplete="off">
+    <select name="genre" data-autosubmit>
+      <option value="">Все жанры</option>
+      {% for g in stats.genres %}<option value="{{ g }}" {{ 'selected' if g == genre }}>{{ g }}</option>{% endfor %}
+    </select>
+    <select name="sort" data-autosubmit>
+      {% for key, label in [("added", "Недавно добавленные"), ("mine", "Моя оценка"), ("kp", "Рейтинг КП"), ("year", "Год"), ("name", "Название")] %}
+      <option value="{{ key }}" {{ 'selected' if key == sort }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <form class="quick-add" method="get" action="/films/add">
+    <input name="text" placeholder="+ Добавить: название как помнишь" autocomplete="off" required>
+  </form>
+</div>
+
+<div class="grid">
+  <a class="tile add" href="/films/add">
+    <div class="poster"><span class="plus">+</span><span>Добавить фильм</span></div>
+  </a>
+  {% for f in items %}
+  <a class="tile" href="/films/{{ f.kp_id }}">
+    <div class="poster">
+      {% if f.poster_small_file %}<img loading="lazy" src="/media/films/posters/{{ f.poster_small_file }}" alt="">
+      {% elif f.poster_preview_url or f.poster_url %}<img loading="lazy" src="{{ f.poster_preview_url or f.poster_url }}" alt="">
+      {% else %}<div class="noposter">{{ f.name or f.alternative_name }}</div>{% endif %}
+      {% if f.watched %}<span class="badge {{ 'rated' if f.rating }}" title="{{ 'Моя оценка' if f.rating else 'Смотрел' }}">{{ f.rating or '✓' }}</span>{% endif %}
+    </div>
+    <div class="cap">
+      <b>{{ f.name or f.alternative_name }}</b>
+      <span>{{ f.year or '' }}{% if f.rating_kp %} · КП {{ f.rating_kp|rating }}{% endif %}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% if not items and stats.total %}<p class="note">Ничего не нашлось.</p>{% endif %}
+{% if not stats.total %}<p class="note">Пока пусто. Нажми «+» и введи первый фильм — как помнишь, с ошибками можно.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

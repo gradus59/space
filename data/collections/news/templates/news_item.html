@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ i.title }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <p class="muted small"><a href="/news">← Новости</a> · {{ i.source_name }} · {{ i.published or i.fetched_at }}</p>
+    <h1 class="nh1">{{ i.title }}</h1>
+
+    <div class="nbar">
+      <form method="post" action="/news/{{ i.id }}/cat">
+        <select name="category" data-autosubmit>
+          <option value="">Без категории</option>
+          {% for c in cats %}<option value="{{ c }}" {{ 'selected' if c == i.category }}>{{ c }}</option>{% endfor %}
+        </select>
+      </form>
+      <span class="ntags">
+        {% for t in i.tags.split(',') if t %}<span class="ntag">{{ t }}</span>{% endfor %}
+        {% if i.verdict == 'error' %}<span class="ntag warn">ошибка разбора</span>{% endif %}
+        {% if i.verdict == 'noise' %}<span class="ntag warn">шум</span>{% endif %}
+      </span>
+      <span class="nacts" id="nacts">{% include "_nacts.html" %}</span>
+      {% if i.link %}<a class="norig" href="/news/go/{{ i.id }}">Открыть оригинал ↗</a>{% endif %}
+    </div>
+
+    {% if i.content %}
+    <p class="ntext">{{ i.content }}</p>
+    {% else %}
+    <p class="note">В ленте был только заголовок — текст по ссылке.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

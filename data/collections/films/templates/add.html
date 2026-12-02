@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Добавить фильм{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+<section class="add">
+  <a class="back" href="/films">← Фильмы</a>
+  <h1>Добавить фильм</h1>
+  <form class="ask" action="/films/add/start" method="post" data-target="#step"
+        {{ 'data-autostart' if text }}>
+    <input name="text" value="{{ text }}" placeholder="Как помнишь: «интерстелар», «брат2», «остров прокл»"
+           autocomplete="off" required {{ 'autofocus' if not text }}>
+    <label class="ai-check" title="Локальная модель уточнит название перед поиском (запрос к ПоискКино не тратится)">
+      <input type="checkbox" name="ai"> AI
+    </label>
+    <button>Искать</button>
+  </form>
+  <div id="step"></div>
+  <p class="hint">По умолчанию ищем как введено — один запрос к ПоискКино. Чекбокс AI — сначала агент
+    уточнит название (без запроса к API), потом поиск после подтверждения.</p>
+</section>
+  </div>
+</div>
+{% endblock %}

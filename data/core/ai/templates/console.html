@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Консоль{% endblock %}
+{% block main %}
+<div class="dash cons">
+  {% include "_sidebar.html" %}
+  <div class="dmain consmain">
+    <div class="consbar">
+      <span class="consess muted" id="c-sess">сессия…</span>
+      <div class="consbtnrow">
+        <button class="ghost" id="c-new" title="Новая сессия в этой папке">＋ Новая</button>
+        <details class="sessdrop" id="c-sessdrop">
+          <summary class="ghost">Сессии ▾</summary>
+          <div class="sesslist" id="c-sessions"></div>
+        </details>
+      </div>
+      <span class="consflex"></span>
+      <label class="conscwd muted" title="Рабочая папка агента: контекст проекта, файлы, сессии">папка
+        <input id="c-cwd" value="{{ default_cwd }}" spellcheck="false">
+      </label>
+      <button class="ghost" id="c-cwd-apply" title="Перезапустить агента в этой папке">Открыть</button>
+      <select id="c-model" title="Модель агента"></select>
+      <select id="c-think" hidden title="Уровень размышлений модели"></select>
+    </div>
+
+    <div class="consfeed" id="c-feed">
+      <div class="consnote muted" id="c-boot">подключаюсь к pi…</div>
+    </div>
+
+    <div class="conswidgets" id="c-widgets" hidden></div>
+
+    <div class="consstatus">
+      <span id="c-statline" class="muted">—</span>
+      <span class="consflex"></span>
+      <span id="c-extstat" title="Статусы расширений"></span>
+    </div>
+
+    <div class="consinput">
+      <textarea id="c-input" rows="2" placeholder="Спроси агента…   (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+      <div class="consbtns">
+        <button class="ghost" id="c-stop" hidden title="Остановить и очистить очередь">■ Стоп</button>
+        <button id="c-send">Отправить</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/console.js" defer></script>{% endblock %}

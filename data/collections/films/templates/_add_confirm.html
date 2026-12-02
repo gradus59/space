@@ -1,0 +1,40 @@
+{% set s = item.suggestion %}
+{% if item.local %}
+<div class="local">
+  <h3>Есть в своей базе — без запроса к API</h3>
+  <div class="chips">
+  {% for m in item.local %}
+    {% if m.in_collection %}
+    <a class="chip owned" href="/films/{{ m.kp_id }}">✓ {{ m.name or m.alternative_name or m.en_name }}{% if m.year %} ({{ m.year }}){% endif %} — уже в коллекции</a>
+    {% else %}
+    <form action="/films/add/{{ item.id }}/pick" method="post" data-target="#step">
+      <input type="hidden" name="kp_id" value="{{ m.kp_id }}">
+      <button class="chip">+ {{ m.name or m.alternative_name or m.en_name }}{% if m.year %} ({{ m.year }}){% endif %}</button>
+    </form>
+    {% endif %}
+  {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form class="confirm" action="/films/add/{{ item.id }}/search" method="post" data-target="#step" data-busy="Ищу в ПоискКино…">
+  {% if s and item.unsure %}
+  <p class="lead">Модель не узнала фильм. Ищем как введено?</p>
+  <p class="hint">Её догадка: <button type="button" class="linkish" data-fill="query" data-value="{{ s.title }}">{{ s.title }}</button> — подставить, если подходит.</p>
+  {% elif s %}
+  <p class="lead">Ищем <b>{{ s.title }}</b>{% if s.original and s.original != s.title %} <span class="muted">/ {{ s.original }}</span>{% endif %}{% if s.year %}, {{ s.year }}{% endif %}?</p>
+  {% elif item.llm_error %}
+  <p class="lead">Модель не ответила <span class="muted">({{ item.llm_error[:160] }})</span>. Ищем как введено?</p>
+  {% else %}
+  <p class="lead">Ищем как введено?</p>
+  {% endif %}
+  <div class="row">
+    <input name="query" value="{{ item.query }}" required autocomplete="off">
+    <input name="year" value="{{ item.year or '' }}" placeholder="год" inputmode="numeric" class="year">
+    <button autofocus>Да, искать</button>
+  </div>
+  {% if s and not item.unsure and s.original and s.original != s.title %}
+  <p class="hint">Или по оригинальному названию: <button type="button" class="linkish" data-fill="query" data-value="{{ s.original }}">{{ s.original }}</button></p>
+  {% endif %}
+  <p class="hint">Введено: «{{ item.input }}»{% if item.llm_ms %} · модель ответила за {{ '%.1f'|format(item.llm_ms / 1000) }} с{% endif %}</p>
+</form>

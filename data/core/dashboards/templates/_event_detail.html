@@ -1,0 +1,28 @@
+<div class="det-meta">
+  <div><span class="muted">когда: </span>{{ e.ts }}</div>
+  <div><span class="muted">агент: </span>{{ e.agent }}{% if e.model %} · {{ e.model }}{% endif %}{% if e.model_selection %} · пресет {{ e.model_selection }}{% endif %}</div>
+  <div><span class="muted">событие: </span>{{ e.event }} · {{ e.action }}{% if e.tool %} · {{ e.tool }}{% endif %}</div>
+  {% if e.cwd %}<div class="small muted">{{ e.cwd }}</div>{% endif %}
+  {% if e.scope %}<div><span class="muted">объём: </span>{{ e.scope }}</div>{% endif %}
+  {% if e.usage_line %}<div><span class="muted">токены: </span>{{ e.usage_line }}</div>{% endif %}
+  {% if e.ok == 0 %}<div class="warn">завершилось ошибкой</div>{% endif %}
+</div>
+
+{% if e.input_pretty %}
+  <h3>Ввод</h3>
+  <pre class="code">{{ e.input_pretty }}</pre>
+{% endif %}
+
+{% if e.diff_html %}
+  <h3>Изменения</h3>
+  <pre class="code diffview">{{ e.diff_html | safe }}</pre>
+{% endif %}
+
+{% if e.output_text %}
+  <h3>Ответ{% if e.output_len and e.output_len > e.output_text | length %} · обрезан: {{ e.output_text | length | num }} из {{ e.output_len | num }} симв.{% endif %}</h3>
+  <pre class="code">{{ e.output_text }}</pre>
+{% endif %}
+
+{% if not e.input_pretty and not e.diff_html and not e.output_text %}
+  <p class="note">У события нет полезной нагрузки для показа.</p>
+{% endif %}

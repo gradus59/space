@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <div class="crumbs"><a href="/dash/agentlog">Журнал агентов</a> <span>/ <b>{{ title }}</b></span></div>
+    <div class="toolbar drillbar">
+      <h1>{{ title }}</h1>
+      <div class="tabs">
+        {% for wh, wlabel in windows %}
+          <a class="tab {{ 'on' if hours == wh }}"
+             href="/dash/agentlog/drill?{{ qs }}&h={{ wh }}">{{ wlabel }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if not d or not d.total %}
+      <p class="note">В этом окне событий нет.</p>
+    {% else %}
+    <div class="cards">
+      <div class="card"><b>{{ d.total | num }}</b><span>событий в окне</span></div>
+      <div class="card"><b class="okc">{{ d.ok | num }}</b><span>успешных</span></div>
+      <div class="card"><b class="failc">{{ d.fail | num }}</b><span>с ошибкой</span></div>
+      <div class="card"><b>{{ d.last_ts[11:16] if d.last_ts else '—' }}</b><span>последнее</span></div>
+    </div>
+
+    {% if d.hist %}
+    <h3>Активность</h3>
+    <div class="bars">
+      {% for b in d.hist %}
+        <div class="bar {{ 'zero' if not b.n }}" style="height: {{ (b.n / (d.hist | map(attribute='n') | max) * 100) | round | int if b.n else 2 }}%"
+             title="{{ b.title }}: {{ b.n }}"></div>
+      {% endfor %}
+    </div>
+    <div class="barcap">
+      {% for b in d.hist %}<span>{{ b.label if (loop.index0 % ((d.hist | length // 8) or 1) == 0) else '' }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <h3>Действия в окне</h3>
+    <div class="chips">
+      {% for a in d.actions %}
+        <span class="chip">{{ a.action }} <span class="muted">{{ a.n | num }}</span></span>
+      {% endfor %}
+    </div>
+
+    <h3>Последние события <span class="muted small">(клик — подробности, лениво)</span></h3>
+    <div class="feed">
+      {% for e in d.feed %}
+        <button class="feedrow" data-detail="/dash/agentlog/event/{{ e.id }}"
+                data-title="{{ e.ts[5:16].replace('T',' ') }} · {{ e.action }}{% if e.target %} · {{ e.target[:60] }}{% endif %}">
+          <span class="ftime">{{ e.ts[11:19] if hours else e.ts[5:16].replace('T', ' ') }}</span>
+          <span class="faction {{ e.action }}">{{ e.action }}</span>
+          <span class="ftool">{{ e.agent }}{% if e.model and e.model != 'none' %} · {{ e.model.split('/') | last }}{% endif %}{% if e.model_selection %} <span class="muted">· пресет {{ e.model_selection.split('/') | last }}</span>{% endif %}</span>
+          <span class="ftarget">{{ e.target or '(нет)' }}</span>
+          <span class="fscope">{{ e.scope or '' }}</span>
+        </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

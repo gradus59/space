@@ -1,0 +1,6 @@
+<aside class="dside">
+  <div class="dhead">Настройки</div>
+  {% for i in items %}
+    <a class="ditem {{ 'on' if i.id == item_id }}" href="/settings/{{ i.id }}">{{ i.name }}</a>
+  {% endfor %}
+</aside>

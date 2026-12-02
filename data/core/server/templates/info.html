@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Справка{% endblock %}
+{% block main %}
+<div class="infopage">
+  <div class="toolbar" style="justify-content: space-between">
+    <span class="muted">Шпаргалка по пространству · источник: <code>space-data/info.md</code></span>
+    <a class="btn ghost" href="/info/edit">Редактировать</a>
+  </div>
+  <article class="mdview infomd">{{ md_html | safe }}</article>
+</div>
+{% endblock %}

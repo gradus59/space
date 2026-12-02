@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Правка: {{ name }}{% endblock %}
+{% block main %}
+<div class="disk draweditwrap">
+  <div class="crumbs">
+    <a href="/disk">Диск</a>
+    <span>/ <a href="/disk/view/{{ rel | urlpath }}">{{ name }}</a></span>
+    {% if sealed %}<span class="chip locked">🔒 в сейфе</span>{% endif %}
+  </div>
+
+  <div class="toolbar viewbar">
+    <button id="savebtn">Сохранить</button>
+    <button id="closebtn" class="ghost">Закрыть</button>
+    <span id="savestate" class="muted">загрузка редактора…</span>
+  </div>
+
+  <div id="saveerr" class="saverr" hidden>
+    Сейф захлопнулся от простоя — правки ещё в редакторе, страницу не закрывайте.
+    <a href="/disk/vault/gate?next={{ ('/disk/view/' ~ (rel | urlpath)) | urlencode }}" target="_blank">Ввести мастер-пароль</a>
+    <button id="retrybtn" class="ghost">Сохранить снова</button>
+  </div>
+
+  <textarea id="srcxml" hidden>{{ content }}</textarea>
+  <iframe id="dframe" class="drawedit"
+          src="/static/vendor/drawio/index.html?embed=1&amp;proto=json&amp;spin=1&amp;saveAndExit=0"
+          title="draw.io"></iframe>
+</div>
+
+<script>
+  // Страница правки drawio: встроенный официальный редактор draw.io (embed-протокол JSON).
+  // Схема уходит в iframe сообщением load, обратно приходит save/autosave/exit — XML
+  // сразу летит на /disk/save (для файла в сейфе шифруется в память, docs/disk.md).
+  (function () {
+    "use strict";
+    const frame = document.getElementById("dframe");
+    const src = document.getElementById("srcxml").value;
+    const stateEl = document.getElementById("savestate");
+    const errEl = document.getElementById("saveerr");
+    const viewUrl = "/disk/view/{{ rel | urlpath }}";
+    const saveUrl = "/disk/save/{{ rel | urlpath }}";
+    const name = {{ name | tojson }};
+
+    let dirty = false, saving = false, timer = null, lastXml = src;
+
+    function setStatus(kind, text) {
+      stateEl.className = "savestate " + kind;
+      stateEl.textContent = text;
+    }
+
+    function setState(kind, text) {
+      if (text != null) setStatus("", text);
+      else if (kind === "dirty") setStatus("dirty", "есть изменения");
+      else if (kind === "saving") setStatus("saving", "сохраняю…");
+      else if (kind === "saved") setStatus("ok", "сохранено " + new Date().toLocaleTimeString());
+      else if (kind === "error") setStatus("err", "ошибка сохранения");
+    }
+
+    function scheduleSave(xml) {
+      lastXml = xml;
+      dirty = true;
+      errEl.hidden = true;
+      setState("dirty");
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(doSave, 2000);      // автосохранение с дебаунсом: редактор шлёт событие на каждое движение
+    }
+
+    async function doSave() {
+      timer = null;
+      if (saving) { timer = setTimeout(doSave, 500); return; }
+      if (!dirty) return;
+      saving = true;
+      setState("saving");
+      const fd = new FormData();
+      fd.append("content", lastXml);
+      try {
+        const resp = await fetch(saveUrl, { method: "POST", body: fd });
+        if (resp.status === 423) {           // сейф захлопнулся от простоя
+          dirty = true;
+          errEl.hidden = false;
+          setState("error");
+          return;
+        }
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        dirty = false;
+        setState("saved");
+        try {   // редактор сбрасывает свою метку «не сохранено» в статусбаре
+          frame.contentWindow.postMessage(JSON.stringify({ action: "status", modified: false }), "*");
+        } catch (e) {}
+      } catch (e) {
+        dirty = true;
+        setState("error");
+      } finally {
+        saving = false;
+      }
+    }
+
+    function flushAndGo(url) {
+      if (timer) clearTimeout(timer);
+      const p = (dirty || saving) ? doSave() : Promise.resolve();
+      p.finally(() => { location.href = url; });
+    }
+
+    window.addEventListener("message", (e) => {
+      if (e.source !== frame.contentWindow) return;
+      let msg;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      if (msg.event === "init") {
+        frame.contentWindow.postMessage(JSON.stringify({
+          action: "load", xml: src, autosave: 1, title: name,
+          saveAndExit: "0", modified: "не сохранено"
+        }), "*");
+      } else if (msg.event === "load") {
+        setState("", "редактор готов");     // схема загружена, правим смело
+      } else if (msg.event === "save") {
+        if (msg.xml != null) { lastXml = msg.xml; dirty = true; }
+        const p = doSave();
+        if (msg.exit) p.finally(() => { location.href = viewUrl; });
+      } else if (msg.event === "autosave" && msg.xml != null) {
+        scheduleSave(msg.xml);
+      } else if (msg.event === "exit") {
+        flushAndGo(viewUrl);
+      }
+    });
+
+    document.getElementById("savebtn").addEventListener("click", () => {
+      // просим редактор отдать XML: он ответит событием save
+      frame.contentWindow.postMessage(JSON.stringify({ action: "invokeAction", actionName: "save" }), "*");
+    });
+    document.getElementById("closebtn").addEventListener("click", () => flushAndGo(viewUrl));
+    document.getElementById("retrybtn").addEventListener("click", () => { errEl.hidden = true; doSave(); });
+
+    // уход со страницы: недавние правки улетают биконом (последний шанс, до 64 КБ)
+    window.addEventListener("pagehide", () => {
+      if (!dirty || lastXml.length > 60000) return;
+      const fd = new FormData();
+      fd.append("content", lastXml);
+      navigator.sendBeacon(saveUrl, fd);
+    });
+  })();
+</script>
+{% endblock %}

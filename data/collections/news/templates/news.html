@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Новости{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <h1>Новости</h1>
+
+    <div class="toolbar">
+      <nav class="tabs">
+        {% for key, label in views %}
+        <a class="tab {{ 'on' if view == key }}" href="?view={{ key }}&cat={{ cat|urlencode }}&q={{ q|urlencode }}">{{ label }} <span>{{ stats.views[key] }}</span></a>
+        {% endfor %}
+        <a class="tab" href="/news/digests">Дайджесты</a>
+      </nav>
+      <form class="filters" method="get" action="/news">
+        <input type="hidden" name="view" value="{{ view }}">
+        <input type="hidden" name="cat" value="{{ cat }}">
+        <input type="search" name="q" value="{{ q }}" placeholder="Заголовок или текст" autocomplete="off">
+      </form>
+      <form method="post" action="/news/refresh">
+        <button>Обновить сейчас</button>
+      </form>
+      <form method="post" action="/news/classify">
+        <button class="ghost">Разобрать очередь агентом</button>
+      </form>
+    </div>
+
+    <div class="chips nchips">
+      <a class="chip {{ 'on' if not cat }}" href="?view={{ view }}&q={{ q|urlencode }}">Все категории</a>
+      {% for name, n in cats %}
+      <a class="chip {{ 'on' if cat == name }}" href="?view={{ view }}&cat={{ name|urlencode }}&q={{ q|urlencode }}">{{ name }} <span class="muted">{{ n }}</span></a>
+      {% endfor %}
+      <a class="chip {{ 'on' if cat == '_none' }}" href="?view={{ view }}&cat=_none&q={{ q|urlencode }}">Без категории <span class="muted">{{ stats.none }}</span></a>
+    </div>
+
+    {% if banner %}
+    <div class="ok njob">
+      <b>Обновление завершено</b> · {{ banner.finished_at }}
+      {% if banner.load %} · новых: {{ banner.load.new }}{% if banner.load.texts %}, текстов дотянуто: {{ banner.load.texts }}{% endif %}{% if banner.load.errors %}, <span class="warn">ошибок загрузки: {{ banner.load.errors }}</span>{% endif %}{% endif %}
+      {% if banner.parse %} · разобрано: {{ banner.parse.checked }} (шум: {{ banner.parse.noise }}{% if banner.parse.errors %}, <span class="warn">ошибок разбора: {{ banner.parse.errors }}</span>{% endif %}){% endif %}
+      {% if banner.error %} · <span class="warn">ошибка: {{ banner.error }}</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <div id="news-status" class="muted small">{% if wait %}Обновляем…{% endif %}</div>
+
+    {% for i in items %}
+    <div id="nrow-{{ i.id }}">{% include "_nrow.html" %}</div>
+    {% endfor %}
+
+    {% if not items and view == 'all' and not cat and not q %}
+    <p class="note">Пока пусто. Источники добавляются в «Настройках» → «Новости», кнопка «Обновить сейчас» подтягивает ленты.</p>
+    {% elif not items %}
+    <p class="note">Ничего не нашлось.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if wait %}
+<script>
+(async () => {
+  const el = document.getElementById("news-status");
+  for (;;) {
+    try {
+      const j = await (await fetch("/news/job")).json();
+      if (j.state !== "running") { location.href = j.redirect || "/news?fresh=1"; return; }
+      if (el) el.textContent = (j.stage || "работаем") + (j.total ? ` — ${j.done} / ${j.total}` : "") + "…";
+    } catch (e) { /* сервер перезапустился — просто ждём следующего опроса */ }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Настройки новостей{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Настройки новостей</h1>
+    <p class="muted">Ленты, по которым пространство собирает новости; закрытый список категорий;
+      расписание и сроки хранения. Модель разбора — в «Настройках AI».</p>
+
+    <div class="toolbar">
+      <nav class="tabs">
+        {% for key, label, count in tabs %}
+        <a class="tab {{ 'on' if tab == key }}" href="?tab={{ key }}">{{ label }}{% if count is not none %} <span>{{ count }}</span>{% endif %}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    {% if tab != 'agent' %}
+    {% for m in msgs %}<p class="note"><span class="ok-inline">{{ m }}</span></p>{% endfor %}
+    {% endif %}
+
+    {% if tab == 'sources' %}
+    <h3>Источники</h3>
+    <p class="muted small">RSS/Atom-ленты. Новость получает категорию источника сразу, агент может
+      поменять её при разборе.</p>
+    {% for s in sources %}
+    <form class="srow" method="post" action="/settings/news/source/{{ s.id }}">
+      <div class="row">
+        <input name="name" value="{{ s.name }}" placeholder="Название">
+        <input name="url" value="{{ s.url }}" placeholder="https://site.ru/rss" required>
+        <select name="category">
+          <option value="">Без категории</option>
+          {% for c in cats %}<option value="{{ c.name }}" {{ 'selected' if c.name == s.category }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <label class="nswitch"><input type="checkbox" name="enabled" value="true" {{ 'checked' if s.enabled }}> включён</label>
+        <button>Сохранить</button>
+        <button class="ghost" formaction="/settings/news/source/{{ s.id }}/delete" formnovalidate
+                onclick="return confirm('Удалить источник вместе с его новостями?')">Удалить</button>
+      </div>
+      <div class="muted small">{{ s.last_status or 'ещё не загружался' }} · записей: {{ s.cnt }}</div>
+    </form>
+    {% endfor %}
+    {% if not sources %}<p class="note">Источников пока нет.</p>{% endif %}
+
+    <form class="srow add" method="post" action="/settings/news/source">
+      <div class="row">
+        <input name="url" placeholder="https://site.ru/rss" required>
+        <input name="name" placeholder="Название (необязательно)">
+        <select name="category">
+          <option value="">Без категории</option>
+          {% for c in cats %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
+        </select>
+        <button>+ Добавить источник</button>
+      </div>
+    </form>
+
+    {% elif tab == 'categories' %}
+    <h3>Категории</h3>
+    <p class="muted small">Закрытый список: агент выбирает только из него.</p>
+    <div class="chips">
+      {% for c in cats %}
+      <span class="chip">{{ c.name }}
+        <form class="inline" method="post" action="/settings/news/category/{{ c.id }}/delete">
+          <input type="hidden" name="tab" value="categories">
+          <button class="x" title="Удалить"
+                  onclick="return confirm('Удалить категорию? Её новости станут «без категории».')">×</button>
+        </form>
+      </span>
+      {% endfor %}
+    </div>
+    {% if not cats %}<p class="note">Категорий пока нет.</p>{% endif %}
+    <form class="srow add" method="post" action="/settings/news/category">
+      <input type="hidden" name="tab" value="categories">
+      <div class="row">
+        <input name="name" placeholder="Новая категория" required>
+        <button>+ Добавить категорию</button>
+      </div>
+    </form>
+
+    {% else %}
+    <h3>Агент и обновление</h3>
+    <p class="muted small">Модель разбора — «Агент для новостей» в
+      <a href="/settings/ai?tab=agents#agent-news">«Настройках AI»</a> (сейчас <code>{{ model }}</code>).
+      Пространство само тянет ленты и разбирает их по расписанию;
+      «Обновить сейчас» и «Разобрать агентом» есть на странице новостей.</p>
+    <form class="srow" method="post" action="/settings/news/prefs">
+      <input type="hidden" name="tab" value="agent">
+      <div class="row">
+        <label>обновление, мин <input type="number" name="interval_min" value="{{ interval }}" min="5" style="width:90px"></label>
+        <label>хранить новости, дней <input type="number" name="keep_days" value="{{ keep_days }}" min="0" style="width:110px"></label>
+        <label>хранить шум, дней <input type="number" name="noise_days" value="{{ noise_days }}" min="0" style="width:90px"></label>
+        <button>Сохранить</button>
+      </div>
+      <div class="muted small">Через срок новости удаляются — дайджесты остаются (в них свой снимок дня). 0 — хранить вечно.</div>
+    </form>
+    {% if last_refresh %}<p class="muted small">последнее обновление лент: {{ last_refresh }}</p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

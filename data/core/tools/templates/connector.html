@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Коннектор{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <div class="toolbar drillbar">
+      <h1>Коннектор</h1>
+      {% if c.repo_ok and not c.tray_up %}
+      <form method="post" action="/tools/connector/connect">
+        <button {{ 'disabled' if not c.tray_ok }} title="{{ 'Запустить значок коннектора' if c.tray_ok else 'connector-tray.exe не найден' }}">Включить</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if tray and c.tray_up %}<p class="note"><span class="ok-inline">Значок коннектора запущен</span> —
+      он у часов: там «Подключить», «Отключить» и статус сессии. Если значка не видно,
+      проверьте скрытые значки в трее.</p>{% endif %}
+    {% if err == 'tray' %}<p class="note"><span class="failc">connector-tray.exe не найден</span> —
+      ожидается в корне репозитория коннектора (путь — <code>SPACE_CONNECTOR</code> в space-data/.env),
+      поэтому кнопку «Включить» запустить нечем.</p>
+    {% elif err %}<p class="note"><span class="failc">Не получилось ({{ err }})</span> —
+      путь к репозиторию берётся из <code>SPACE_CONNECTOR</code> в space-data/.env.</p>{% endif %}
+
+    {% if not c.repo_ok %}
+      <p class="note">Репозиторий коннектора не найден: <code>{{ c.repo }}</code>.
+        Путь настраивается в <code>space-data/.env</code> (SPACE_CONNECTOR=...).</p>
+    {% else %}
+    <div class="cards">
+      <div class="card">
+        {% if c.running %}<b class="okc">запущен</b><span>туннель · 127.0.0.1:{{ c.port }}</span>
+        {% else %}<b>не запущен</b><span>туннель · 127.0.0.1:{{ c.port }}</span>{% endif %}
+      </div>
+      <div class="card">
+        {% if c.bins_ok %}<b class="okc">есть</b><span>бинарники сборки</span>
+        {% else %}<b class="failc">нет</b><span>бинарники сборки</span>{% endif %}
+      </div>
+      <div class="card">
+        {% if c.package_reg %}<b class="okc">ок</b><span>пакет pi</span>
+        {% else %}<b class="failc">нет</b><span>пакет pi</span>{% endif %}
+      </div>
+    </div>
+
+    <p class="muted small">Значок у часов (подключение, отключение, статус сессии) —
+      <code>connector-tray.exe</code>
+      {%- if c.tray_up %}: <b class="okc">запущен</b> — само подключение включается и выключается из значка.
+      {%- elif c.tray_ok %}: не запущен; кнопка «Включить» поднимает сам значок, VPN она не включает.
+      {%- else %}: файла нет — поднимать нечего.{% endif %}</p>
+
+    <h3>Детали</h3>
+    <table class="dtable">
+      <tr><th>что</th><th>значение</th></tr>
+      <tr><td>репозиторий</td><td class="path">{{ c.repo }}</td></tr>
+      {% if c.bins %}
+        <tr><td>бинарники</td><td class="path">{{ c.bins[0] }}</td></tr>
+      {% endif %}
+      <tr><td>пакет pi</td>
+        <td class="path">{{ c.package_path }}
+          {% if not c.package_reg %} · <form method="post" action="/tools/install/connector"
+            style="display:inline"><button class="linkish">зарегистрировать (pi install)</button></form>{% endif %}
+        </td></tr>
+      <tr><td>значок трея</td>
+        <td class="path">{{ c.tray }}{% if not c.tray_ok %} · <span class="failc">файла нет</span>
+        {%- elif c.tray_up %} · <b class="okc">процесс запущен</b>
+        {%- else %} · <span class="muted">процесс не запущен</span>{% endif %}</td></tr>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

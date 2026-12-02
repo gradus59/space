@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Ошибки инструментов{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <div class="toolbar drillbar">
+      <h1>Ошибки инструментов</h1>
+      <div class="tabs">
+        {% for ph, plabel in periods %}
+          <a class="tab {{ 'on' if hours == ph }}" href="/dash/errors?h={{ ph }}">{{ plabel }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if not d or not d.attempts %}
+      <p class="note">В этом окне вызовов инструментов нет.</p>
+    {% else %}
+    <div class="cards">
+      <div class="card"><b class="failc">{{ d.fails | num }}</b><span>ошибок</span></div>
+      <div class="card"><b>{{ d.attempts | num }}</b><span>вызовов с результатом</span></div>
+      <div class="card"><b>{{ d.rate | round(1) }}%</b><span>доля ошибок</span></div>
+      <div class="card"><b>{{ d.last_fail[5:16].replace('T', ' ') if d.last_fail else '—' }}</b><span>последняя ошибка</span></div>
+    </div>
+
+    <h3>По агенту · модели · инструменту</h3>
+    {% if d.by %}
+    <table class="dtable">
+      <tr><th>агент · модель</th><th>инструмент</th><th class="num">ошибок</th>
+          <th class="num">вызовов</th><th class="num">доля</th><th class="num">последняя</th></tr>
+      {% for r in d.by %}
+        <tr>
+          <td>{{ r.agent }} <span class="muted small">· {{ model_label(r.model) }}</span></td>
+          <td>{{ r.tool }}</td>
+          <td class="num"><b class="failc">{{ r.fails | num }}</b></td>
+          <td class="num muted">{{ r.n | num }}</td>
+          <td class="num muted">{{ ((r.fails / r.n) * 100) | round(1) }}%</td>
+          <td class="num muted">{{ r.last_fail[5:16].replace('T', ' ') if r.last_fail else '' }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+      <p class="note">Ошибок в этом окне нет — все вызовы прошли успешно.</p>
+    {% endif %}
+
+    {% if d.feed %}
+    <h3>Последние ошибки <span class="muted small">(клик — подробности события, лениво)</span></h3>
+    <div class="feed">
+      {% for e in d.feed %}
+        <button class="feedrow" data-detail="/dash/agentlog/event/{{ e.id }}"
+                data-title="{{ e.ts[5:16].replace('T',' ') }} · {{ e.tool }}{% if e.target %} · {{ e.target[:60] }}{% endif %}">
+          <span class="ftime">{{ e.ts[5:16].replace('T', ' ') }}</span>
+          <span class="faction exec">{{ e.tool }}</span>
+          <span class="ftool">{{ e.agent }}{% if e.model != 'none' %} · {{ e.model.split('/') | last }}{% endif %}</span>
+          <span class="ftarget">{{ e.target or '(нет)' }}</span>
+          <span class="fscope muted small">{{ e.preview }}</span>
+        </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

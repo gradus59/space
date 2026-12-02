@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Настройки фильмов{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Настройки фильмов</h1>
+    {% for m in msgs %}<p class="note"><span class="ok-inline">{{ m }}</span></p>{% endfor %}
+
+    <h3>Рекомендации</h3>
+    <p class="muted small">Блок «Рекомендации» на странице фильмов пересчитывается сам — когда
+      после прошлой сборки накопится достаточно новых добавлений или просмотров. Пересчёт
+      локальный, запросов к ПоискКино не тратит. Больше порог — реже пересчёт.</p>
+    <form class="srow" method="post" action="/settings/films/prefs">
+      <div class="row">
+        <label>пересчёт после добавлений <input type="number" name="trigger_added" value="{{ trigger_added }}" min="1" max="50" style="width:70px"></label>
+        <label>или просмотров <input type="number" name="trigger_watched" value="{{ trigger_watched }}" min="1" max="50" style="width:70px"></label>
+        <button>Сохранить</button>
+      </div>
+    </form>
+    {% if snap %}
+    <p class="muted small">Сейчас в списке {{ snap_n }} {{ snap_n|plural('рекомендация','рекомендации','рекомендаций') }},
+      пересчитано {{ snap_disp }}. Кнопка «не интересно» (× на карточке) скрывает фильм — данные
+      копятся, чтобы со временем учитывать их в подборе.</p>
+    {% else %}
+    <p class="muted small">Списка ещё не было — соберётся при первом заходе на страницу фильмов.</p>
+    {% endif %}
+
+    <h3>Витринка</h3>
+    <p class="muted small">Витринка новинок собирается сама раз в сутки, на неё уходит 2 запроса
+      к ПоискКино из дневного лимита. Отдельных настроек нет: ключ и счётчик запросов — в шапке
+      страницы фильмов.</p>
+  </div>
+</div>
+{% endblock %}

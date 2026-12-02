@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Правка: {{ name }}{% endblock %}
+{% block main %}
+<div class="disk">
+  <div class="crumbs">
+    <a href="/disk">Диск</a>
+    <span>/ <a href="/disk/view/{{ rel | urlpath }}">{{ name }}</a></span>
+  </div>
+  <form class="editor" method="post" action="/disk/save/{{ rel | urlpath }}">
+    <textarea name="content" spellcheck="false" autofocus>{{ content }}</textarea>
+    <div class="toolbar">
+      <button>Сохранить</button>
+      <a class="btn ghost" href="/disk/view/{{ rel | urlpath }}">Отмена</a>
+      <span class="hint">Markdown: # заголовок, **жирный**, `код`, списки, таблицы, ```блоки```.</span>
+    </div>
+  </form>
+</div>
+{% endblock %}

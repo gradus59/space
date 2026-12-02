@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Активность файлов{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <div class="toolbar drillbar">
+      <h1>Активность файлов</h1>
+      <div class="tabs">
+        {% for ph, plabel in periods %}
+          <a class="tab {{ 'on' if hours == ph }}" href="/dash/files?h={{ ph }}">{{ plabel }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if not d or not d.ops %}
+      <p class="note">В этом окне файловых операций нет.</p>
+    {% else %}
+    <p class="muted">Успешные read / edit / write из журнала агентов. Путь — абсолютный
+      (относительные цели развёрнуты по cwd сессии).</p>
+
+    <div class="cards">
+      <div class="card"><b>{{ d.files | num }}</b><span>файлов тронуто</span></div>
+      <div class="card"><b>{{ d.reads | num }}</b><span>чтений</span></div>
+      <div class="card"><b>{{ (d.edits + d.writes) | num }}</b><span>правок <span class="muted small">(edit {{ d.edits | num }} · write {{ d.writes | num }})</span></span></div>
+      <div class="card"><b class="okc">+{{ d.added | num }}</b><span>строк добавлено</span></div>
+      <div class="card"><b class="failc">−{{ d.removed | num }}</b><span>строк удалено</span></div>
+    </div>
+
+    <h3>Проекты <span class="muted small">(по корню пути)</span></h3>
+    <table class="dtable">
+      <tr><th>проект</th><th class="num">файлов</th><th class="num">чтений</th>
+          <th class="num">правок</th><th class="num">+строк</th><th class="num">−строк</th>
+          <th class="num">последняя</th></tr>
+      {% for p in d.top_projects %}
+        <tr>
+          <td class="path">{{ p.name }}</td>
+          <td class="num">{{ p.files | num }}</td>
+          <td class="num muted">{{ p.reads | num }}</td>
+          <td class="num"><b>{{ (p.edits + p.writes) | num }}</b></td>
+          <td class="num muted">+{{ p.added | num }}</td>
+          <td class="num muted">−{{ p.removed | num }}</td>
+          <td class="num muted">{{ p.last_ts[5:16].replace('T', ' ') }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+
+    <h3>Файлы <span class="muted small">(топ-40 по числу операций)</span></h3>
+    <table class="dtable">
+      <tr><th>файл</th><th class="num">чтений</th><th class="num">edit</th><th class="num">write</th>
+          <th class="num">+строк</th><th class="num">−строк</th>
+          <th class="num">последняя</th><th>агенты</th></tr>
+      {% for f in d.top_files %}
+        <tr>
+          <td class="path" title="{{ f.path }}">{{ f.path }}</td>
+          <td class="num muted">{{ f.reads | num }}</td>
+          <td class="num"><b>{{ f.edits | num }}</b></td>
+          <td class="num muted">{{ f.writes | num }}</td>
+          <td class="num muted">+{{ f.added | num }}</td>
+          <td class="num muted">−{{ f.removed | num }}</td>
+          <td class="num muted">{{ f.last_ts[5:16].replace('T', ' ') }}</td>
+          <td class="muted small">{{ f.agents }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

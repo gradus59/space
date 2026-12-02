@@ -1,0 +1,10 @@
+<div class="mine">
+  <form action="/recipes/{{ r.id }}/cooked" method="post" data-target="#cooked" data-busy="…">
+    <button>Готовил сегодня</button>
+  </form>
+  <span class="muted">
+    {% if r.cooked_n %}
+      Готовил {{ r.cooked_n }} {{ r.cooked_n|plural('раз','раза','раз') }}{% if r.cooked_last %} · последний раз {{ r.cooked_last[:10] }}{% endif %}
+    {% else %}Ещё не готовил{% endif %}
+  </span>
+</div>

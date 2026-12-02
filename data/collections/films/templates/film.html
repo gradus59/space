@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ f.name or f.alternative_name }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+<article class="film">
+  {% if f.backdrop_url %}<div class="backdrop" style="background-image:url('{{ f.backdrop_url }}')"></div>{% endif %}
+  <div class="film-poster">
+    {% if f.poster_file %}<img src="/media/films/posters/{{ f.poster_file }}" alt="">
+    {% elif f.poster_url %}<img src="{{ f.poster_url }}" alt="">
+    {% else %}<div class="noposter">{{ f.name }}</div>{% endif %}
+  </div>
+  <div class="film-body">
+    <a class="back" href="/films">← Фильмы</a>
+    {% if added %}<p class="ok">Добавлено. Отметь, смотрел ли. <a href="/films/add">+ ещё фильм</a></p>{% endif %}
+    <h1>{{ f.name or f.alternative_name }}</h1>
+    {% set other = f.alternative_name or f.en_name %}
+    {% if other and other != f.name %}<p class="sub">{{ other }}</p>{% endif %}
+    <p class="meta">
+      {{ f.year or '' }}{% if f.type_label %} · {{ f.type_label }}{% endif %}{% if f.movie_length %} · {{ f.movie_length }} мин{% endif %}{% if f.countries %} · {{ f.countries|join(', ') }}{% endif %}{% if f.age_rating %} · {{ f.age_rating }}+{% endif %}
+    </p>
+    {% if f.genres %}<p class="chips">{% for g in f.genres %}<a class="chip" href="/films?genre={{ g|urlencode }}">{{ g }}</a>{% endfor %}</p>{% endif %}
+    <p class="ratings">
+      {% if f.rating_kp %}<span><b>{{ f.rating_kp|rating }}</b> КП <small>{{ f.votes_kp|num }}</small></span>{% endif %}
+      {% if f.rating_imdb %}<span><b>{{ f.rating_imdb|rating }}</b> IMDb <small>{{ f.votes_imdb|num }}</small></span>{% endif %}
+      {% if f.rating_tmdb %}<span><b>{{ f.rating_tmdb|rating }}</b> TMDB</span>{% endif %}
+    </p>
+
+    <div id="mine">
+      {% if f.in_collection %}{% include "_mine.html" %}
+      {% else %}<form action="/films/{{ f.kp_id }}/add" method="post" data-target="#mine"><button>+ В коллекцию</button></form>{% endif %}
+    </div>
+
+    {% if f.slogan and f.slogan != '-' %}<p class="slogan">«{{ f.slogan }}»</p>{% endif %}
+    {% if f.description or f.short_description %}<p class="desc">{{ f.description or f.short_description }}</p>{% endif %}
+
+    <dl class="facts-grid">
+      {% for label, names in f.crew %}<dt>{{ label }}</dt><dd>{{ names[:6]|join(', ') }}{% if names|length > 6 %} <span class="muted">и ещё {{ names|length - 6 }}</span>{% endif %}</dd>{% endfor %}
+      {% if f.budget %}<dt>Бюджет</dt><dd>{{ f.budget }}</dd>{% endif %}
+      {% for label, value in f.fees %}<dt>Сборы {{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+      {% for label, value in f.premieres %}<dt>Премьера {{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+      {% if f.mpaa %}<dt>MPAA</dt><dd>{{ f.mpaa }}</dd>{% endif %}
+      {% if f.seasons %}<dt>Сезонов</dt><dd>{{ f.seasons }}</dd>{% endif %}
+    </dl>
+    {% if f.top250 or f.critics %}<p class="chips">
+      {% if f.top250 %}<span class="chip gold">№ {{ f.top250 }} в топ-250</span>{% endif %}
+      {% if f.critics %}<span class="chip">Критики в мире: {{ f.critics|rating }}</span>{% endif %}
+    </p>{% endif %}
+    {% if f.trailers or f.watch %}<p class="chips">
+      {% for v in f.trailers %}<a class="chip" href="{{ v.url }}" target="_blank" rel="noopener">▶ {{ v.name or 'Трейлер' }}</a>{% endfor %}
+      {% for w in f.watch %}<a class="chip" href="{{ w.url }}" target="_blank" rel="noopener">Смотреть: {{ w.name }}</a>{% endfor %}
+    </p>{% endif %}
+
+    {% if f.detail_level != 'full' %}
+    <p class="hint">Люди, факты, похожие фильмы и сиквелы появятся в карточке, когда получится
+      дотянуть полную запись{%- if not has_key %} (нужен ключ ПоискКино){% endif %}.
+      {%- if enrich_error %} Ошибка: {{ enrich_error }}{% endif %}</p>
+    {% endif %}
+
+    {% if f.in_collection %}
+    <div class="hint foot">
+      {% if f.source_text %}Добавлен как «{{ f.source_text }}» · {% endif %}{{ (f.added_at or '')[:10] }}
+      <form class="inline" action="/films/{{ f.kp_id }}/remove" method="post" data-target="#mine"
+            data-confirm="Убрать «{{ f.name }}» из коллекции?"><button class="linkish danger">убрать из коллекции</button></form>
+    </div>
+    {% endif %}
+  </div>
+</article>
+
+{% if f.actors %}
+<section class="strip">
+  <h2>В ролях <span class="muted">{{ f.actors|length }}</span></h2>
+  <div class="row-scroll cast">
+    {% for p in f.actors[:30] %}
+    <div class="person">
+      <div class="photo">{% if p.photo %}<img src="{{ p.photo }}" loading="lazy" alt="">{% endif %}</div>
+      <b>{{ p.name }}</b>{% if p.role %}<span>{{ p.role }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if f.facts %}
+{% set plain = f.facts|rejectattr('spoiler')|list %}
+{% set spoilers = f.facts|selectattr('spoiler')|list %}
+<section class="strip facts">
+  <h2>Знаете ли вы, что… <span class="muted">{{ f.facts|length }}</span></h2>
+  <ul>
+    {% for x in plain %}<li class="{{ 'blooper' if x.type == 'BLOOPER' }}">{% if x.type == 'BLOOPER' %}<span class="tag">ляп</span> {% endif %}{{ x.text }}</li>{% endfor %}
+  </ul>
+  {% if spoilers %}
+  <details><summary>Со спойлерами ({{ spoilers|length }})</summary>
+    <ul>{% for x in spoilers %}<li>{% if x.type == 'BLOOPER' %}<span class="tag">ляп</span> {% endif %}{{ x.text }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+{% for kind, title in [("sequel", "Сиквелы и приквелы"), ("similar", "Похожие")] %}
+{% if f.links[kind] %}
+<section class="strip">
+  <h2>{{ title }}</h2>
+  <div class="row-scroll">
+    {% for l in f.links[kind] %}
+    <div class="mini {{ 'owned' if l.owned }}">
+      <a href="/films/{{ l.linked_id }}" title="Открыть карточку">
+        <div class="poster">
+          {% if l.poster_url %}<img src="{{ l.poster_url }}" loading="lazy" alt="">{% else %}<div class="noposter">{{ l.name }}</div>{% endif %}
+          {% if l.owned %}<span class="badge">✓</span>{% endif %}
+        </div>
+        <b>{{ l.name or l.alternative_name or l.en_name }}</b>
+        <span>{{ l.year or '' }}{% if l.rating_kp %} · КП {{ l.rating_kp|rating }}{% endif %}</span>
+      </a>
+      {% if not l.owned %}
+      <form action="/films/{{ l.linked_id }}/add" method="post" data-target="#mine">
+        <button class="badge plus" title="Добавить в коллекцию (без запроса поиска)">+</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endfor %}
+  </div>
+</div>
+{% endblock %}

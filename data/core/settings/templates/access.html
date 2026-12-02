@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_pw.html" import pwfield, pwslot %}
+{% block title %}Доступ{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>Доступ с телефона</h1>
+    <p class="muted">Пространство открывается с телефона и других устройств домашней сети —
+      с теми же данными, вход по одному паролю.</p>
+
+    {% if saved == 'changed' %}<div class="ok">Пароль изменён. Этот ПК остаётся вошедшим;
+      на телефоне и других устройствах нужно войти заново — новым паролем.</div>{% endif %}
+    {% if saved == 'set' %}<div class="ok">Пароль задан: теперь все страницы требуют входа.
+      Этот ПК уже вошёл, на остальных устройствах откройте адрес ниже и введите пароль.</div>{% endif %}
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+    <h3>Адрес</h3>
+    {% if lan_url() %}
+      <div class="lanrow">
+        <img class="lanqr big" src="/lan/qr.svg" width="180" height="180"
+             alt="QR-код: адрес для телефона">
+        <div>
+          <p class="lanaddr"><code>http://{{ lan_url() }}</code></p>
+          <p class="muted small">Наведите камеру телефона — откроется страница входа. Или откройте
+            адрес в браузере телефона в той же домашней сети (Wi-Fi). Тот же адрес и код —
+            в меню ⏻ на каждой странице.</p>
+        </div>
+      </div>
+    {% elif lan_listening %}
+      <p class="note">Сервер слушает сеть, но адрес этого ПК не определился. Посмотрите его командой
+        <code>ipconfig</code> (строка «IPv4-адрес») и добавьте порт <code>:8800</code>.</p>
+    {% else %}
+      <p class="note">Сервер слушает только этот ПК. Чтобы открыть доступ из домашней сети,
+        поставьте в <code>space-data/.env</code> строку <code>SPACE_HOST=0.0.0.0</code>,
+        задайте пароль и перезапустите сервер; файрвол — <code>data/core/server/lan-firewall.cmd</code>.</p>
+    {% endif %}
+
+    <h3>Пароль доступа</h3>
+    {% if auth_enabled %}
+      <p class="muted small">Вход по паролю включён. Смена действует сразу, сервер перезапускать не нужно.</p>
+      <form method="post" action="/settings/access/passwd" class="vform accessform">
+        <label for="old">Текущий пароль</label>
+        {{ pwfield('old', 'old', 'текущий пароль') }}
+        <label for="new1">Новый пароль</label>
+        {{ pwslot('new1', 'new1', 'от 8 символов') }}
+        <label for="new2">Повторите новый</label>
+        {{ pwfield('new2', 'new2', 'ещё раз', 'new-password') }}
+        <button>Сменить пароль</button>
+      </form>
+    {% else %}
+      {% if lan_listening %}
+      <p class="note"><span class="failc">Пароль не задан — пространство открыто всем устройствам
+        домашней сети без входа.</span> Задайте пароль: все страницы станут требовать входа.</p>
+      {% else %}
+      <p class="muted small">Пароль не задан. Если включите доступ из сети, без пароля пространство
+        будет открыто всем устройствам домашней сети — задайте его заранее.</p>
+      {% endif %}
+      <form method="post" action="/settings/access/passwd" class="vform accessform">
+        <label for="new1">Пароль</label>
+        {{ pwslot('new1', 'new1', 'от 8 символов') }}
+        <label for="new2">Повторите</label>
+        {{ pwfield('new2', 'new2', 'ещё раз', 'new-password') }}
+        <button>Задать пароль</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

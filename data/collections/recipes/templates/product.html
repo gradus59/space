@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <a class="back" href="/recipes/products">← Продукты</a>
+    {% if msgs %}<p class="ok">{{ msgs|join(' · ') }}</p>{% endif %}
+    <h1>{{ p.name }}</h1>
+    <p class="chips">
+      {% if p.group_name %}<span class="chip">{{ p.group_name }}</span>{% endif %}
+      <span class="chip">цифры на {{ '100 мл' if p.basis == 'ml' else '100 г' }}</span>
+      {% if p.origin == 'seed' %}<span class="chip" title="Из стартового справочника">сид</span>{% endif %}
+    </p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+    <form class="pform" method="post" action="/recipes/products/{{ p.id }}">
+      <div class="fgrid">
+        <label class="wide">Название<input name="name" value="{{ p.name }}" required></label>
+        <label>ккал<input name="kcal" value="{{ p.kcal if p.kcal is not none else '' }}" inputmode="decimal"></label>
+        <label>Б<input name="protein" value="{{ p.protein if p.protein is not none else '' }}" inputmode="decimal"></label>
+        <label>Ж<input name="fat" value="{{ p.fat if p.fat is not none else '' }}" inputmode="decimal"></label>
+        <label>У<input name="carb" value="{{ p.carb if p.carb is not none else '' }}" inputmode="decimal"></label>
+        <label>Вес шт, г<input name="piece_g" value="{{ p.piece_g if p.piece_g is not none else '' }}" inputmode="decimal"></label>
+        <label>Группа<input name="group_name" value="{{ p.group_name or '' }}"></label>
+        <label>Цифры на
+          <select name="basis">
+            <option value="g" {{ 'selected' if p.basis != 'ml' }}>100 г</option>
+            <option value="ml" {{ 'selected' if p.basis == 'ml' }}>100 мл</option>
+          </select>
+        </label>
+        <label class="wide">Примечание<input name="note" value="{{ p.note or '' }}" placeholder="например, «сухая»"></label>
+      </div>
+      <p class="qnum-ai">
+        <button type="button" class="ghost" data-ai-nutrition>Подсказать цифры (AI)</button>
+        <span class="ai-mark"></span>
+      </p>
+      {% include "_ai_model.html" %}
+      <p class="formbar"><button>Сохранить</button></p>
+    </form>
+
+    <h3>Алиасы</h3>
+    <p class="hint">Под какими именами продукт находится в строках рецептов.</p>
+    {% include "_aliases.html" %}
+
+    <h3>Используется в рецептах</h3>
+    {% if p.used_in %}
+    <p class="chips">
+      {% for u in p.used_in %}<a class="chip" href="/recipes/{{ u.id }}">{{ u.name }}</a>{% endfor %}
+    </p>
+    {% else %}
+    <p class="note">Пока нигде.</p>
+    {% endif %}
+
+    <div class="hint foot">
+      <form class="inline" method="post" action="/recipes/products/{{ p.id }}/delete"
+            data-confirm="Удалить продукт «{{ p.name }}»?">
+        <button class="linkish danger">удалить продукт</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/recipes.js" defer></script>{% endblock %}

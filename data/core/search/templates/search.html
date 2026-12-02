@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Поиск{% endblock %}
+{% block main %}
+<div class="search-page">
+  <h1>Поиск</h1>
+  <form class="searchbox" action="/search" method="get">
+    <input type="search" name="q" placeholder="Поиск по фильмам, рецептам, новостям и заметкам…" value="{{ q }}" autofocus>
+    <button>Найти</button>
+  </form>
+
+  {% if q %}
+    <p class="muted">
+      Найдено {{ result.hits | length }}
+      {% if result.sources %} · {% for s, n in result.sources.items() %}{{ labels[s] }}: {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+    </p>
+    {% if result.hits %}
+      <div class="srows">
+      {% for h in result.hits %}
+        <a class="srow" href="{{ h.url }}">
+          <span class="sbadge s-{{ h.source }}">{{ labels[h.source] }}</span>
+          <div class="sbody">
+            <b>{{ h.title }}</b>
+            {% if h.sub %}<span class="muted small"> · {{ h.sub }}</span>{% endif %}
+            {% if h.snippet %}<p class="muted">{{ h.snippet }}</p>{% endif %}
+          </div>
+        </a>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="note">Ничего не нашлось.</p>
+    {% endif %}
+  {% else %}
+    <p class="muted">Введите запрос — поиск идёт по названиям, описаниям и тексту .md-заметок.</p>
+  {% endif %}
+</div>
+{% endblock %}

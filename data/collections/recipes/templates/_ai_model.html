@@ -1,0 +1,21 @@
+{# Модель AI для рецептов: парсер вставленного текста и подсказка ккал/БЖУ. Меняется отсюда же,
+   отдельно от других агентов (полный список — в «Настройки → AI»). #}
+<details class="aimodel">
+  <summary>Модель AI для рецептов: <b>{{ ai_model }}</b> — настроить</summary>
+  <form action="/settings/ai/save" method="post" data-target="#ai-model-result" data-busy="…">
+    <input type="hidden" name="key" value="recipes_model">
+    <p class="formbar">
+      <select name="model" title="Модель для рецептов">
+        {% for provider, models in ai_grouped.items() %}
+        <optgroup label="{{ provider }}">
+          {% for m in models %}<option value="{{ m }}" {{ 'selected' if m == ai_model }}>{{ m.split('/', 1)[1] }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      <button>Сохранить</button>
+      <a class="back" href="/settings/ai?tab=agents">все настройки AI</a>
+      <span class="muted small">эта модель разбирает вставленный текст и подсказывает цифры новых продуктов</span>
+    </p>
+  </form>
+  <div id="ai-model-result"></div>
+</details>

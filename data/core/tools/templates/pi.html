@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}pi{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_sidebar.html" %}
+  <div class="dmain">
+    <h1>pi</h1>
+
+    {% if okmsg %}<p class="note"><span class="ok-inline">Установлено: {{ okmsg }}</span></p>{% endif %}
+    {% if errmsg %}<p class="note"><span class="failc">Не удалось установить: {{ errmsg }}</span>.
+      pi — через npm, python — через winget, расширения — правкой settings.json (с бэкапом .bak).
+      Подробности — в журнале агентов.</p>{% endif %}
+
+    <h3>Окружение</h3>
+    <table class="dtable">
+      <tr><th>компонент</th><th>статус</th><th>детали</th><th></th></tr>
+      <tr>
+        <td>pi · агент</td>
+        {% if s.pi.ok %}
+          <td><span class="ok-inline">установлен</span></td>
+          <td class="path">{{ s.pi.version or '?' }} · {{ s.pi.path }}</td><td></td>
+        {% else %}
+          <td><span class="failc">не найден в PATH</span></td><td></td>
+          <td><form method="post" action="/tools/install/pi">
+            <button class="ghost">Установить pi</button></form></td>
+        {% endif %}
+      </tr>
+      <tr>
+        <td>python · нужен журналу агентов</td>
+        {% if s.python.ok %}
+          <td><span class="ok-inline">установлен</span></td>
+          <td class="path">{{ s.python.path }}</td><td></td>
+        {% else %}
+          <td><span class="failc">не найден в PATH</span></td><td></td>
+          {% if s.python.winget %}
+          <td><form method="post" action="/tools/install/python">
+            <button class="ghost">Установить python</button></form></td>
+          {% else %}<td></td>{% endif %}
+        {% endif %}
+      </tr>
+    </table>
+
+    <h3>Расширения</h3>
+    <table class="dtable">
+      <tr><th>компонент</th><th>статус</th><th>детали</th><th></th></tr>
+      {% for c in s.components if c.id != 'connector' %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td>
+            {% if c.ok %}<span class="ok-inline">ок</span>
+            {% elif c.on_disk %}<span class="failc">не зарегистрировано</span>
+            {% else %}<span class="failc">нет исходников</span>{% endif %}
+          </td>
+          <td class="path">{{ c.detail }}</td>
+          <td>
+            {% if not c.ok and c.installable %}
+              <form method="post" action="/tools/install/{{ c.id }}">
+                <button class="ghost">Установить</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+    <p class="muted small">Регистрация — в <code>{{ settings_path }}</code>. Изменения применяются
+      при следующем старте pi. Пакет коннектора — на странице «Коннектор» в левом баре.</p>
+  </div>
+</div>
+{% endblock %}

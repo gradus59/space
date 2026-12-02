@@ -1,0 +1,18 @@
+<div class="mine">
+  <div class="seg">
+    <form action="/films/{{ f.kp_id }}/watched" method="post" data-target="#mine">
+      <input type="hidden" name="watched" value="0"><button class="{{ 'on' if not f.watched }}">Не смотрел</button>
+    </form>
+    <form action="/films/{{ f.kp_id }}/watched" method="post" data-target="#mine">
+      <input type="hidden" name="watched" value="1"><button class="{{ 'on' if f.watched }}">Смотрел</button>
+    </form>
+  </div>
+  {% if f.watched %}
+  <form class="scale" action="/films/{{ f.kp_id }}/rating" method="post" data-target="#mine" aria-label="Моя оценка">
+    {% for n in range(1, 11) %}
+    <button name="rating" value="{{ n }}" class="{{ 'on' if f.rating and n <= f.rating }} {{ 'cur' if f.rating == n }}">{{ n }}</button>
+    {% endfor %}
+    {% if f.rating %}<button name="rating" value="0" class="clear" title="Сбросить оценку">×</button>{% endif %}
+  </form>
+  {% endif %}
+</div>

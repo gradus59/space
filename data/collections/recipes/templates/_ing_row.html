@@ -1,0 +1,32 @@
+<div class="ingrow">
+  <input class="ing-name" name="i_name" list="product-list" value="{{ it.name }}" placeholder="продукт" autocomplete="off">
+  <input class="ing-qty" name="i_qty" value="{{ it.qty }}" inputmode="decimal" placeholder="кол-во">
+  <select name="i_unit" title="Единица">
+    {% for key, label in [("g", "г"), ("ml", "мл"), ("pc", "шт"), ("pinch", "щепотка"), ("taste", "по вкусу")] %}
+    <option value="{{ key }}" {{ 'selected' if it.unit == key }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input class="ing-note" name="i_note" value="{{ it.note }}" placeholder="примечание">
+  <select name="i_opt" title="Можно без этого продукта">
+    <option value="0" {{ 'selected' if not it.optional }}>—</option>
+    <option value="1" {{ 'selected' if it.optional }}>можно без</option>
+  </select>
+  <button type="button" class="ghost delrow" title="Убрать строку">×</button>
+  <span class="ing-badge"></span>
+  <details class="qnum">
+    <summary>цифры нового продукта</summary>
+    <div class="qnum-grid">
+      <label>ккал<input name="i_kcal" value="{{ it.kcal }}" inputmode="decimal" placeholder="на 100"></label>
+      <label>Б<input name="i_protein" value="{{ it.protein }}" inputmode="decimal"></label>
+      <label>Ж<input name="i_fat" value="{{ it.fat }}" inputmode="decimal"></label>
+      <label>У<input name="i_carb" value="{{ it.carb }}" inputmode="decimal"></label>
+      <label>вес шт, г<input name="i_piece" value="{{ it.piece_g }}" inputmode="decimal"></label>
+    </div>
+    <p class="qnum-ai">
+      <button type="button" class="ghost" data-ai-nutrition>Подсказать цифры (AI)</button>
+      <span class="ai-mark"></span>
+    </p>
+    <p class="hint">Цифры с этикетки — если продукта ещё нет в справочнике. Без них он создастся «без расчёта».
+      Для соли, сахара и масла лучше ставить граммы, а не «по вкусу» — так виден их вклад в калорийность.</p>
+  </details>
+</div>

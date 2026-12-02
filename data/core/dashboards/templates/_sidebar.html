@@ -1,0 +1,6 @@
+<aside class="dside">
+  <div class="dhead">Дашборды</div>
+  {% for d in dashboards %}
+    <a class="ditem {{ 'on' if d.id == dash_id }}" href="/dash/{{ d.id }}">{{ d.name }}</a>
+  {% endfor %}
+</aside>

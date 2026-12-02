@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Дайджесты{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <p class="muted small"><a href="/news">← Новости</a></p>
+    <h1>Дайджесты</h1>
+
+    <p class="note">Дайджест — главные темы суток по каждой категории: агент группирует события
+    и пишет о них своими словами. За прошедший день собирается сам после полуночи; за любой
+    другой день — кнопкой. Открытие дайджеста помечает его новости прочитанными (в ленте
+    у них будет метка «дайджест»); сам дайджест в списке — меткой «прочитан».</p>
+
+    {% if m %}
+    <div class="ok njob">{{ m }}</div>
+    {% endif %}
+
+    <div class="toolbar">
+      <form class="filters" method="post" action="/news/digests/build">
+        <input type="date" name="day" value="{{ today }}" max="{{ today }}" required>
+        <button>Собрать за день</button>
+      </form>
+    </div>
+
+    <div id="news-status" class="muted small">{% if wait %}Собираем…{% endif %}</div>
+
+    {% for d in digests %}
+    <div class="drow {{ 'err' if d.status == 'error' }} {{ 'unread' if d.status == 'done' and not d.read_at }}">
+      <a class="ntitle" href="/news/digest/{{ d.day }}">Дайджест за {{ d.day }}</a>
+      {% if d.status == 'error' %}
+      <span class="warn small">не собрались: {{ d.error or 'агент не ответил' }}</span>
+      {% else %}
+      <span class="muted small">разделов: {{ d.sections }} · новостей: {{ d.covered }}</span>
+      {% if d.read_at %}<span class="ntag dig">прочитан {{ d.read_at[:16].replace('T', ' ') }}</span>{% endif %}
+      {% endif %}
+      <span class="muted small">{{ d.finished_at or d.created_at }}</span>
+      <form method="post" action="/news/digests/build">
+        <input type="hidden" name="day" value="{{ d.day }}">
+        <button class="ghost">Пересобрать</button>
+      </form>
+    </div>
+    {% endfor %}
+    {% if not digests %}
+    <p class="note">Пока ни одного дайджеста. Соберите за сегодня или любой прошлый день.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// При возврате браузер может восстановить старый список из back-forward cache.
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
+</script>
+{% if wait %}
+<script>
+(async () => {
+  const el = document.getElementById("news-status");
+  for (;;) {
+    try {
+      const j = await (await fetch("/news/job")).json();
+      if (j.state !== "running") { location.href = j.redirect || "/news?fresh=1"; return; }
+      if (el) el.textContent = (j.stage || "работаем") + (j.total ? ` — ${j.done} / ${j.total}` : "") + "…";
+    } catch (e) { /* сервер перезапустился — просто ждём следующего опроса */ }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{# Поля пароля с глазком и индикатором надёжности — общие для гейта сейфа и настроек доступа.
+   Поведение в space.js: [data-pwtoggle], [data-pwbar], [data-pwhint]. #}
+{% macro pwfield(id, name, placeholder='', autocomplete='current-password', autofocus=false, minlength=None) %}
+<div class="pwrow">
+  <input type="password" id="{{ id }}" name="{{ name }}" placeholder="{{ placeholder }}"
+         autocomplete="{{ autocomplete }}" class="pwin"
+         {% if autofocus %}autofocus{% endif %} {% if minlength %}minlength="{{ minlength }}"{% endif %} required>
+  <button type="button" class="pweye" data-pwtoggle="{{ id }}" title="Показать / скрыть" tabindex="-1">👁</button>
+</div>
+{% endmacro %}
+
+{% macro pwslot(id, name, placeholder='', minlength=None) %}
+{{ pwfield(id, name, placeholder, 'new-password', false, minlength) }}
+<div class="pwbar" data-pwbar="{{ id }}"><i></i><i></i><i></i></div>
+<div class="pwhint" data-pwhint="{{ id }}">надёжность: —</div>
+{% endmacro %}

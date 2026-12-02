@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Правка рецепта' if rid else 'Новый рецепт' }}{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <a class="back" href="{{ '/recipes/' ~ rid if rid else '/recipes' }}">← {{ 'к рецепту' if rid else 'Рецепты' }}</a>
+    <h1>{{ 'Правка рецепта' if rid else 'Новый рецепт' }}</h1>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    {% if ai_note %}<p class="ok">{{ ai_note }}</p>{% endif %}
+    {% include "_ai_model.html" %}
+
+    {% if not rid %}
+    <details class="pastebox">
+      <summary>Вставить рецептом текстом (AI)</summary>
+      <form action="/recipes/ai/parse" method="post">
+        <textarea name="text" rows="6" placeholder="Вставь рецепт целиком: название, ингредиенты, приготовление"></textarea>
+        <p class="formbar">
+          <button>Разобрать</button>
+          <span class="muted">Модель заполнит поля формы — проверь их и нажми «Сохранить». Ничего не сохраняется само.</span>
+        </p>
+      </form>
+    </details>
+    {% endif %}
+
+    <form class="rform" method="post" enctype="multipart/form-data"
+          action="{{ '/recipes/' ~ rid ~ '/edit' if rid else '/recipes' }}">
+      <div class="fgrid">
+        <label class="wide">Название
+          <input name="name" value="{{ form.name }}" required autofocus>
+        </label>
+        <label>Категория
+          <select name="category">
+            <option value="">—</option>
+            {% set known = categories | map(attribute='name') | list %}
+            {% for c in categories %}<option value="{{ c.name }}" {{ 'selected' if form.category == c.name }}>{{ c.name }}</option>{% endfor %}
+            {% if form.category and form.category not in known %}<option value="{{ form.category }}" selected>{{ form.category }}</option>{% endif %}
+          </select>
+        </label>
+        <label>или своя
+          <input name="category_custom" placeholder="например, копчение">
+        </label>
+        <label>Порций
+          <input name="portions" value="{{ form.portions }}" inputmode="numeric" required>
+        </label>
+        <label>Готовый вес, г
+          <input name="output_g" value="{{ form.output_g }}" inputmode="decimal" placeholder="если отличается от суммы">
+        </label>
+      </div>
+
+      <h3>Ингредиенты</h3>
+      <datalist id="product-list">
+        {% for p in products %}<option value="{{ p.name }}">{% endfor %}
+      </datalist>
+      <div id="items" class="ingrid">
+        {% for it in form.rows %}{% include "_ing_row.html" %}{% endfor %}
+      </div>
+      <p><button type="button" class="ghost" data-addrow="ingrow-tpl" data-target="#items">+ Ингредиент</button></p>
+
+      <div class="fgrid">
+        <label class="wide">Заметка
+          <textarea name="note" rows="5" placeholder="Как готовить — свободно, как нравится">{{ form.note }}</textarea>
+        </label>
+        <label>Фото
+          <input type="file" name="photo" accept="image/*">
+        </label>
+        {% if form.photo %}
+        <label class="imgchk">
+          <input type="checkbox" name="photo_remove" value="1"> убрать текущее фото
+          <img src="/media/recipes/photos/{{ form.photo }}" alt="">
+        </label>
+        {% endif %}
+      </div>
+
+      <p class="formbar">
+        <button>Сохранить</button>
+        <a class="back" href="{{ '/recipes/' ~ rid if rid else '/recipes' }}">отмена</a>
+      </p>
+    </form>
+
+    {% set blank = {"name": "", "qty": "", "unit": "g", "note": "", "optional": false,
+                    "kcal": "", "protein": "", "fat": "", "carb": "", "piece_g": ""} %}
+    <template id="ingrow-tpl">{% with it = blank %}{% include "_ing_row.html" %}{% endwith %}</template>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/recipes.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const list = document.getElementById("product-list");
+  const known = new Set([...(list ? list.options : [])].map((o) => o.value.trim().toLowerCase()));
+  const check = (row) => {
+    const name = row.querySelector(".ing-name");
+    row.classList.toggle("unknown", !!name.value.trim() && !known.has(name.value.trim().toLowerCase()));
+  };
+  document.querySelectorAll(".ingrow").forEach(check);
+  document.addEventListener("input", (e) => {
+    if (e.target.matches?.(".ing-name")) check(e.target.closest(".ingrow"));
+  });
+  document.addEventListener("click", (e) => {
+    const add = e.target.closest?.("[data-addrow]");
+    if (add) {
+      const row = document.getElementById(add.dataset.addrow).content.cloneNode(true).querySelector(".ingrow");
+      document.querySelector(add.dataset.target).appendChild(row);
+      check(row);
+      row.querySelector(".ing-name").focus();
+    }
+    const del = e.target.closest?.(".delrow");
+    if (del) {
+      const row = del.closest(".ingrow");
+      const rows = row.closest("#items").querySelectorAll(".ingrow");
+      if (rows.length > 1) row.remove();
+      else { row.querySelectorAll("input").forEach((i) => { i.value = ""; }); check(row); }
+    }
+  });
+});
+</script>
+{% endblock %}

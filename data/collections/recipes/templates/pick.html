@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Подбор по ингредиентам{% endblock %}
+{% block main %}
+<div class="dash">
+  {% include "_personal_sidebar.html" %}
+  <div class="dmain">
+    <a class="back" href="/recipes">← Рецепты</a>
+    <h1>Подбор по ингредиентам</h1>
+    <p class="muted">Отметь, что есть — покажем, что из этого приготовить, и что докупить.</p>
+
+    <form class="pickwrap" method="get" action="/recipes/pick">
+      <input type="search" id="pickfilter" placeholder="Фильтр по продуктам" autocomplete="off">
+      <div class="picklist">
+        {% for p in products %}
+        <label class="pickitem" data-name="{{ p.name|lower }}">
+          <input type="checkbox" name="ing" value="{{ p.id }}" {{ 'checked' if p.id in chosen_ids }}> {{ p.name }}
+        </label>
+        {% endfor %}
+      </div>
+      <p class="formbar">
+        <label class="ai-check"><input type="checkbox" name="only" value="1" {{ 'checked' if only }}> только где всё есть</label>
+        <button>Что приготовить</button>
+      </p>
+    </form>
+
+    <h3>Категории</h3>
+    <p class="chips">
+      {% for c in chips %}
+      <a class="chip {{ c.state }}" href="{{ c.href }}" title="{{ 'исключить' if c.state == 'inc' else 'включить' if c.state == 'exc' else 'выключить' }}">
+        {{ c.name }}{% if c.state == 'inc' %} ✓{% elif c.state == 'exc' %} ×{% endif %}
+      </a>
+      {% endfor %}
+    </p>
+
+    {% if chosen %}
+    <h3>Выбрано</h3>
+    <p class="chips">
+      {% for p in chosen %}
+      <a class="chip owned" href="/recipes/pick?ing={{ chosen | rejectattr('id', 'equalto', p.id) | map(attribute='id') | join(',') }}&cat={{ cat }}&only={{ only }}">{{ p.name }} ×</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+
+    <h3>Что приготовить{% if results %} <span class="muted">{{ results|length }}</span>{% endif %}</h3>
+    {% if not chosen %}
+    <p class="note">Отметь продукты выше — или открой «Остатки» в карточке рецепта.</p>
+    {% elif not results %}
+    <p class="note">Ничего не нашлось. Сними ограничение по категориям или отметь ещё продукты.</p>
+    {% else %}
+    <div class="pickres">
+      {% for r in results %}
+      <div class="card pickrow">
+        <a href="/recipes/{{ r.id }}"><b>{{ r.name }}</b></a>
+        <span class="muted">
+          {{ r.category or 'Без категории' }} · есть {{ r.matched }} из {{ r.need }}
+          {% if r.totals.per_serving.kcal %} · {{ r.totals.per_serving.kcal|round|int|num }} ккал/порц.{% endif %}
+        </span>
+        {% if r.missing %}
+        <span class="chip buy" title="Что докупить для этого рецепта">докупить: {{ r.missing_names|join(', ') }}</span>
+        {% else %}
+        <span class="chip owned">всё есть</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const filter = document.getElementById("pickfilter");
+  if (filter) filter.addEventListener("input", () => {
+    const q = filter.value.trim().toLowerCase();
+    document.querySelectorAll(".pickitem").forEach((el) => {
+      el.hidden = !!q && !el.dataset.name.includes(q);
+    });
+  });
+});
+</script>
+{% endblock %}
