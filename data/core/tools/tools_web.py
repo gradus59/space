@@ -1,6 +1,8 @@
-"""Tools section: one window for the agent environment — connector (left bar) and pi.
+"""Tools section: one window for the agent environment — pi (always) and, when SPACE_CONNECTOR
+points to the connector repo, the connector (left bar, status, buttons). Without the variable the
+connector is absent entirely: no item, no page, no buttons.
 
-Connector: repo presence (path from space_config, SPACE_CONNECTOR overrides), build binaries,
+Connector: repo presence (path from space_config), build binaries,
 pi-package registration, live tunnel (TCP 127.0.0.1:13128) and a "Включить" button that starts
 connector-tray.exe from the repo root — the tray owns connecting/disconnecting (it calls the
 connector's own start.ps1), logging and rollback, space never touches those.
@@ -19,7 +21,7 @@ import sys
 from ctypes import wintypes
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 import space_config as cfg
@@ -29,18 +31,21 @@ HERE = Path(__file__).resolve().parent
 templates = space_web.templates(HERE / "templates")
 router = APIRouter(prefix="/tools")
 
-TOOLS_ITEMS = [{"id": "connector", "name": "Коннектор"}, {"id": "pi", "name": "pi"}]
-
-PI_SETTINGS = Path.home() / ".pi" / "agent" / "settings.json"
-NPM_PACKAGE = "@earendil-works/pi-coding-agent"
+# Коннектор — только когда задан SPACE_CONNECTOR (внешний репозиторий). Иначе его нет нигде.
 CONNECTOR_REPO = cfg.CONNECTOR_REPO
-CONNECTOR_PACKAGE = CONNECTOR_REPO / "data" / "integrations" / "pi"
 CONNECTOR_PORT = 13128
-CONNECTOR_TRAY = CONNECTOR_REPO / "connector-tray.exe"  # значок у часов: подключить/отключить
+CONNECTOR_PACKAGE = CONNECTOR_REPO / "data" / "integrations" / "pi" if CONNECTOR_REPO else None
+CONNECTOR_TRAY = CONNECTOR_REPO / "connector-tray.exe" if CONNECTOR_REPO else None  # значок у часов
 CONNECTOR_BINS = [  # console prefers the reconnect-build tree, n9-build is the fresh build
     CONNECTOR_REPO / "data" / ".cache" / "reconnect-build" / "bin" / "connector-native.exe",
     CONNECTOR_REPO / "data" / ".cache" / "n9-build" / "bin" / "connector-native.exe",
-]
+] if CONNECTOR_REPO else []
+
+TOOLS_ITEMS = ([{"id": "connector", "name": "Коннектор"}] if CONNECTOR_REPO else []) + [
+    {"id": "pi", "name": "pi"}]
+
+PI_SETTINGS = Path.home() / ".pi" / "agent" / "settings.json"
+NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 
 # id -> what "installed" means: source files exist and the path is registered in settings
 SOURCES: dict[str, dict] = {
@@ -53,10 +58,9 @@ SOURCES: dict[str, dict] = {
     "router": {"name": "Думатель / делатель · расширение pi",
                "path": cfg.REPO / "data" / "core" / "ai" / "pi-router",
                "registry": "extensions"},
-    "connector": {"name": "Коннектор · пакет pi",
-                  "path": CONNECTOR_PACKAGE,
-                  "registry": "packages"},
 }
+if CONNECTOR_REPO:
+    SOURCES["connector"] = {"name": "Коннектор · пакет pi", "path": CONNECTOR_PACKAGE, "registry": "packages"}
 
 
 def _ctx(request: Request, **kw) -> dict:
@@ -213,13 +217,19 @@ def connector_status() -> dict:
             "package_path": str(CONNECTOR_PACKAGE)}
 
 
+def _no_connector() -> HTTPException:
+    return HTTPException(404, "Коннектор не настроен (SPACE_CONNECTOR не задан).")
+
+
 @router.get("", response_class=HTMLResponse)
 def root():
-    return RedirectResponse("/tools/connector")
+    return RedirectResponse("/tools/connector" if CONNECTOR_REPO else "/tools/pi")
 
 
 @router.get("/connector", response_class=HTMLResponse)
 def connector(request: Request, tray: str = "", err: str = ""):
+    if not CONNECTOR_REPO:
+        raise _no_connector()
     return templates.TemplateResponse(
         request, "connector.html", _ctx(request, item_id="connector",
                                         c=connector_status(), tray=tray, err=err))
@@ -229,12 +239,14 @@ def connector(request: Request, tray: str = "", err: str = ""):
 def pi(request: Request, ok: str = "", err: str = ""):
     return templates.TemplateResponse(
         request, "pi.html", _ctx(request, item_id="pi", s=pi_status(),
-                                 okmsg=ok, errmsg=err,
+                                 okmsg=ok, errmsg=err, connector=bool(CONNECTOR_REPO),
                                  settings_path=str(PI_SETTINGS), npm_pkg=NPM_PACKAGE))
 
 
 @router.post("/install/{cid}")
 def install(cid: str):
+    if cid == "connector" and not CONNECTOR_REPO:
+        raise _no_connector()
     if cid == "pi":
         ok = _run(f'npm install -g {NPM_PACKAGE}', timeout=600)
     elif cid == "python":
@@ -261,6 +273,8 @@ def connect():
     start.ps1 -Connect / -Disconnect. Имя берётся из константы, пользовательский ввод в
     команду не попадает.
     """
+    if not CONNECTOR_REPO:
+        raise _no_connector()
     if not CONNECTOR_TRAY.exists():
         return RedirectResponse("/tools/connector?err=tray", status_code=303)
     if _tray_up():  # вкладка могла быть открыта давно: второй экземпляр значка не нужен

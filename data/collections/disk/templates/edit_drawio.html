@@ -21,11 +21,17 @@
   </div>
 
   <textarea id="srcxml" hidden>{{ content }}</textarea>
+  {% if editor_ok %}
   <iframe id="dframe" class="drawedit"
           src="/static/vendor/drawio/index.html?embed=1&amp;proto=json&amp;spin=1&amp;saveAndExit=0"
           title="draw.io"></iframe>
+  {% else %}
+  <p class="note">Редактор draw.io не установлен. Один раз выполните в папке пространства:
+    <code>{{ setup_cmd }}</code> — поставит редактор и просмотрщик (~47 МБ), затем откройте страницу заново.</p>
+  {% endif %}
 </div>
 
+{% if editor_ok %}
 <script>
   // Страница правки drawio: встроенный официальный редактор draw.io (embed-протокол JSON).
   // Схема уходит в iframe сообщением load, обратно приходит save/autosave/exit — XML
@@ -138,4 +144,5 @@
     });
   })();
 </script>
+{% endif %}
 {% endblock %}

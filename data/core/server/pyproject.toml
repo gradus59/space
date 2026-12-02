@@ -1,6 +1,6 @@
 [project]
 name = "space-server"
-version = "0.1.0"
+version = "0.1.1"
 description = "Personal space: local web server (core) hosting collections such as films"
 requires-python = ">=3.12"
 dependencies = [

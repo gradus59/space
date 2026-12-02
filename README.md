@@ -75,6 +75,7 @@ data\core\server\run.cmd
 | `SPACE_LLM_BASE_URL` | `http://127.0.0.1:1234/v1` | OpenAI-совместимый endpoint локальных моделей |
 | `AGENTLOG_DB` | `data/core/agentlog/store/agentlog.sqlite` | путь журнала агентов |
 | `SPACE_TOKENS_DB` | `space-data/tokens/tokens.sqlite` | путь базы токенов |
+| `SPACE_CONNECTOR` | пусто | путь к репозиторию коннектора; без него пункта «Коннектор» нет |
 
 ## Структура
 

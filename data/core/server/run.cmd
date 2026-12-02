@@ -10,6 +10,14 @@ rem The visible window lives a split second; everything else happens in the hidd
 rem ASCII comments only: UTF-8 Cyrillic breaks the cmd parser.
 
 if not defined SPACE_HIDDEN_LAUNCH (
+  rem Fresh machine without .venv needs uv; if it is missing the hidden launch would die silently.
+  if not exist "%~dp0.venv\Scripts\pythonw.exe" (
+    where uv >nul 2>&1 || (
+      echo uv not found. Install it from https://docs.astral.sh/uv/ and run this file again.
+      pause
+      exit /b 1
+    )
+  )
   set "SPACE_HIDDEN_LAUNCH=1"
   powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath '%COMSPEC%' -ArgumentList '/c','\"%~f0\"'"
   exit /b 0

@@ -78,6 +78,10 @@
   {% elif kind == 'pdf' %}
     <embed class="pdfview" src="{{ raw_url }}" type="application/pdf">
   {% elif kind == 'drawio' %}
+    {% if not viewer_ok %}
+    <p class="note">Просмотрщик draw.io не установлен. Один раз выполните в папке пространства:
+      <code>{{ setup_cmd }}</code> — поставит редактор и просмотрщик (~47 МБ).</p>
+    {% else %}
     <div id="dtabs" class="dtabs" hidden></div>
     <div id="drawio" class="drawioview" data-src="{{ raw_url }}"></div>
     <script src="/static/vendor/viewer-static.min.js"></script>
@@ -119,6 +123,7 @@
         })
         .catch(err => { box.innerHTML = '<p class="error">Не удалось открыть схему: ' + String(err.message || err) + '</p>'; });
     </script>
+    {% endif %}
   {% elif kind == 'image' %}
     <img class="imgview" src="{{ raw_url }}" alt="{{ name }}">
   {% elif kind == 'html' %}

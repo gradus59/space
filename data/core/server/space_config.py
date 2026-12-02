@@ -41,6 +41,6 @@ load_env()
 HOST = os.environ.get("SPACE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("SPACE_PORT", "8800"))
 
-# Раздел «Инструменты»: где живёт репозиторий коннектора. Переезд — поменяй в space-data/.env
-# (SPACE_CONNECTOR=E:/...) или в переменной окружения, код не трогаем.
-CONNECTOR_REPO = Path(os.environ.get("SPACE_CONNECTOR") or r"E:\projects\connector-v2")
+# Раздел «Инструменты»: репозиторий коннектора — внешний проект, только через SPACE_CONNECTOR
+# (space-data/.env). Не задан — коннектора нет: пункт, страница и кнопки скрыты.
+CONNECTOR_REPO = Path(os.environ["SPACE_CONNECTOR"]) if os.environ.get("SPACE_CONNECTOR") else None

@@ -28,6 +28,19 @@ import space_web
 
 HERE = Path(__file__).resolve().parent
 templates = space_web.templates(HERE / "templates")
+
+# draw.io: редактор и просмотрщик ставятся скриптом get-drawio.ps1 (вендор в git не лежит).
+# Без них страницы .drawio показывают подсказку, а не пустое место.
+VENDOR = HERE.parents[1] / "core" / "server" / "static" / "vendor"
+DRAWIO_SETUP = r"powershell -File data\core\server\static\vendor\get-drawio.ps1"
+
+
+def _viewer_ok() -> bool:
+    return (VENDOR / "viewer-static.min.js").is_file()
+
+
+def _editor_ok() -> bool:
+    return (VENDOR / "drawio" / "index.html").is_file()
 router = APIRouter(prefix="/disk")
 
 MAX_SEALED_BYTES = 256 * 1024 * 1024   # one file in/out of the vault (RAM-decrypted)
@@ -114,7 +127,7 @@ def view(request: Request, rel: str):
         return templates.TemplateResponse(request, "view.html", _ctx(
             request, rel=disk.norm_rel(rel), name=name, kind=kind, md_html=md_html,
             crumbs=_crumbs(parent), folders=disk.all_folders(), parent_rel=parent, sealed=True,
-            raw_url="/disk/raw/" + quote(disk.norm_rel(rel), safe="/")), headers=_NO_STORE)
+            viewer_ok=_viewer_ok(), setup_cmd=DRAWIO_SETUP, raw_url="/disk/raw/" + quote(disk.norm_rel(rel), safe="/")), headers=_NO_STORE)
     if w.mode == "plain" and w.path.is_file():
         path = w.path
         kind = disk.kind_of(path)
@@ -125,7 +138,7 @@ def view(request: Request, rel: str):
         return templates.TemplateResponse(request, "view.html", _ctx(
             request, rel=disk.norm_rel(rel), name=path.name, kind=kind, md_html=md_html,
             crumbs=_crumbs(parent), folders=disk.all_folders(), parent_rel=parent, sealed=False,
-            raw_url="/disk/raw/" + quote(disk.norm_rel(rel), safe="/")))
+            viewer_ok=_viewer_ok(), setup_cmd=DRAWIO_SETUP, raw_url="/disk/raw/" + quote(disk.norm_rel(rel), safe="/")))
     raise HTTPException(404)
 
 
@@ -160,7 +173,8 @@ def edit_page(request: Request, rel: str):
         if kind == "drawio":
             return templates.TemplateResponse(request, "edit_drawio.html",
                                               _ctx(request, rel=disk.norm_rel(rel), name=w.node["name"],
-                                                    content=content, sealed=True), headers=_NO_STORE)
+                                                    content=content, sealed=True, editor_ok=_editor_ok(),
+                                                    setup_cmd=DRAWIO_SETUP), headers=_NO_STORE)
         return templates.TemplateResponse(request, "edit.html",
                                           _ctx(request, rel=disk.norm_rel(rel), name=w.node["name"],
                                                content=content), headers=_NO_STORE)
@@ -172,7 +186,8 @@ def edit_page(request: Request, rel: str):
         if kind == "drawio":
             return templates.TemplateResponse(request, "edit_drawio.html",
                                               _ctx(request, rel=disk.norm_rel(rel), name=w.path.name,
-                                                    content=content, sealed=False))
+                                                    content=content, sealed=False, editor_ok=_editor_ok(),
+                                                    setup_cmd=DRAWIO_SETUP))
         return templates.TemplateResponse(request, "edit.html",
                                           _ctx(request, rel=disk.norm_rel(rel), name=w.path.name,
                                                content=content))
