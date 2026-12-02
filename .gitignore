@@ -32,6 +32,10 @@ data/core/server/static/vendor/drawio/
 # Просмотрщик .drawio без редактора (~5 МБ, тот же релиз draw.io) — ставится тем же скриптом
 data/core/server/static/vendor/viewer-static.min.js
 
+# ---- Служебка агентов и документация: отдельный (приватный) репозиторий, здесь не отслеживаются ----
+/.ai/
+/docs/
+
 # ---- ОС и редакторы ----
 Thumbs.db
 Desktop.ini
