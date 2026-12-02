@@ -1,0 +1,40 @@
+# ---- Данные пользователя и секреты (базы разделов, постеры, .env с ключами) ----
+/space-data/
+# Журналы сервисов: содержат прочитанные агентами файлы (могут быть секреты)
+data/**/store/
+# Ключи и базы — где угодно, не только в space-data/ (страховка)
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.log
+*.pid
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# ---- Node ----
+node_modules/
+
+# ---- Вендор: self-hosted редактор draw.io (~42 МБ), ставится скриптом static/vendor/get-drawio.ps1 ----
+data/core/server/static/vendor/drawio/
+
+# ---- ОС и редакторы ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.lnk
+~$*
+.idea/
+.vscode/
